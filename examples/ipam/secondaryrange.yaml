@@ -1,0 +1,12 @@
+apiVersion: ipam.cloudipam.nevana.github.io/v1alpha1
+kind: SecondaryRange
+metadata:
+  name: acme-prod-app-pods
+  namespace: team-a
+spec:
+  forProvider:
+    subnetworkIdRef:
+      name: acme-prod-app
+    name: pods
+    kind: pods
+    cidr: 100.64.0.0/16

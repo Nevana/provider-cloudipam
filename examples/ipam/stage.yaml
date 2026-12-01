@@ -1,0 +1,12 @@
+# The server picks the lowest free /16 in the block; the result is in status.atProvider.cidr.
+apiVersion: ipam.cloudipam.nevana.github.io/v1alpha1
+kind: Stage
+metadata:
+  name: acme-prod
+  namespace: team-a
+spec:
+  forProvider:
+    blockIdRef:
+      name: acme-main
+    stageType: prod
+    prefixLength: 16

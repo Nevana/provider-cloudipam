@@ -1,0 +1,21 @@
+# Changelog
+
+Notable changes per release. The project follows [Semantic Versioning](https://semver.org/); while the APIs are
+`v1alpha1` a minor release may contain breaking changes, which are listed under **BREAKING CHANGES**.
+
+## Unreleased
+
+FEATURES:
+
+* Managed resources for the whole cloud-ipam API covered by the Terraform provider: `Org`, `Block`, `Stage`,
+  `Subnetwork`, `SecondaryRange`, `Hyperscaler`, `StageType`, `SubnetType`, `Role`, `Group`, `ServiceAccount`,
+  `ServiceAccountToken`, `IdentityProvider` and `Settings`, all namespaced (Crossplane v2).
+* `ProviderConfig` (namespaced, Secret only, own namespace) and `ClusterProviderConfig`, with private CA,
+  request timeout and retries.
+* Cross-resource references and selectors along the hierarchy and to the catalogs.
+* Allocation with `prefixLength`; revision-guarded updates (`If-Match`); late initialization; recovery of
+  interrupted creates by name.
+* Service account tokens are published to connection Secrets and recreated when they expire or are revoked.
+* Management policies (observe only replaces the Terraform data sources), safe-start, change logs, metrics.
+* CEL validation of required, exclusive and immutable fields; CRD and example validation in CI.
+* Signed multi-platform packages on ghcr.io.

@@ -1,0 +1,13 @@
+# Observe an org that exists already, without managing it: set its UUID as the
+# external name and only the Observe policy. status.atProvider then shows it,
+# and other resources can reference it.
+apiVersion: ipam.cloudipam.nevana.github.io/v1alpha1
+kind: Org
+metadata:
+  name: legacy
+  namespace: team-a
+  annotations:
+    crossplane.io/external-name: 2b0e4c7a-1d6f-4e8b-a3c2-9f5e7d1b0a44
+spec:
+  managementPolicies: ["Observe"]
+  forProvider: {}

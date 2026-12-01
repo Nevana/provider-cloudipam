@@ -1,0 +1,129 @@
+/*
+Copyright 2026 The provider-cloud-ipam Authors.
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+*/
+
+package v1alpha1
+
+// SettingsParameters are the global settings to manage. A setting left unset
+// is not managed: it keeps the server's value and is copied into the spec
+// (late initialization). Settings fixed by the deployment
+// (IPAM_MANAGED_SETTINGS) cannot be changed. Webhooks are not managed here.
+// Create at most one Settings object per server; it needs an admin token.
+type SettingsParameters struct {
+	// UtilizationWarningThreshold is the share of used addresses that raises
+	// a warning: a decimal number between 0 and 1, exclusive, for example "0.8".
+	// +kubebuilder:validation:Pattern=`^0?\.[0-9]+$`
+	// +optional
+	UtilizationWarningThreshold *string `json:"utilizationWarningThreshold,omitempty"`
+
+	// UtilizationCriticalThreshold is the share that raises a critical alert:
+	// a decimal number greater than the warning threshold and at most 1.
+	// +kubebuilder:validation:Pattern=`^(0?\.[0-9]+|1(\.0+)?)$`
+	// +optional
+	UtilizationCriticalThreshold *string `json:"utilizationCriticalThreshold,omitempty"`
+
+	// AlertEvalIntervalSeconds is the time between alert evaluations.
+	// +kubebuilder:validation:Minimum=10
+	// +kubebuilder:validation:Maximum=3600
+	// +optional
+	AlertEvalIntervalSeconds *int64 `json:"alertEvalIntervalSeconds,omitempty"`
+
+	// AuditRetentionDays is how long audit events are kept; 0 keeps them forever.
+	// +kubebuilder:validation:Minimum=0
+	// +optional
+	AuditRetentionDays *int64 `json:"auditRetentionDays,omitempty"`
+
+	// TrashRetentionDays is how long a deleted org, block or stage can be
+	// restored; 0 deletes at once.
+	// +kubebuilder:validation:Minimum=0
+	// +optional
+	TrashRetentionDays *int64 `json:"trashRetentionDays,omitempty"`
+
+	// CapacityExhaustionAlertDays warns when a block or stage is forecast to be
+	// full within this many days; 0 turns it off.
+	// +kubebuilder:validation:Minimum=0
+	// +optional
+	CapacityExhaustionAlertDays *int64 `json:"capacityExhaustionAlertDays,omitempty"`
+
+	// ProtectNewBlocks gives new blocks deletion protection unless the create
+	// request says otherwise.
+	// +optional
+	ProtectNewBlocks *bool `json:"protectNewBlocks,omitempty"`
+
+	// RequireMFALocalAdmins makes local super admins set up two-factor sign-in.
+	// +optional
+	RequireMFALocalAdmins *bool `json:"requireMfaLocalAdmins,omitempty"`
+
+	// WebhookAllowPrivateTargets lets webhooks reach private, loopback and
+	// link-local addresses.
+	// +optional
+	WebhookAllowPrivateTargets *bool `json:"webhookAllowPrivateTargets,omitempty"`
+
+	// AlertmanagerURL is the base URL of an Alertmanager to push alerts to.
+	// +optional
+	AlertmanagerURL *string `json:"alertmanagerUrl,omitempty"`
+
+	// ElasticURL is the base URL of Elasticsearch for the audit log export.
+	// +optional
+	ElasticURL *string `json:"elasticUrl,omitempty"`
+
+	// ElasticIndex is the Elastic index or data stream.
+	// +optional
+	ElasticIndex *string `json:"elasticIndex,omitempty"`
+
+	// ElasticAPIKeyEnv names the server variable holding the Elastic API key
+	// (IPAM_LOG_EXPORT_...).
+	// +optional
+	ElasticAPIKeyEnv *string `json:"elasticApiKeyEnv,omitempty"`
+
+	// SplunkHECURL is the Splunk HTTP Event Collector base URL.
+	// +optional
+	SplunkHECURL *string `json:"splunkHecUrl,omitempty"`
+
+	// SplunkTokenEnv names the server variable holding the HEC token
+	// (IPAM_LOG_EXPORT_...).
+	// +optional
+	SplunkTokenEnv *string `json:"splunkTokenEnv,omitempty"`
+
+	// SplunkIndex is the Splunk index; unset uses the token's default.
+	// +optional
+	SplunkIndex *string `json:"splunkIndex,omitempty"`
+
+	// SplunkSourcetype is the Splunk sourcetype.
+	// +optional
+	SplunkSourcetype *string `json:"splunkSourcetype,omitempty"`
+
+	// LogExportBatchSize is the number of audit events per request to a sink.
+	// +kubebuilder:validation:Minimum=1
+	// +kubebuilder:validation:Maximum=5000
+	// +optional
+	LogExportBatchSize *int64 `json:"logExportBatchSize,omitempty"`
+
+	// LogExportIntervalSeconds is the time between export rounds.
+	// +kubebuilder:validation:Minimum=1
+	// +kubebuilder:validation:Maximum=3600
+	// +optional
+	LogExportIntervalSeconds *int64 `json:"logExportIntervalSeconds,omitempty"`
+}
+
+// SettingsObservation are the observable fields of Settings.
+type SettingsObservation struct {
+	// Revision of the settings, sent as If-Match on update.
+	Revision int64 `json:"revision,omitempty"`
+	// UpdatedAt is when the settings were last changed.
+	UpdatedAt string `json:"updatedAt,omitempty"`
+	// ManagedFields are the settings fixed by the deployment.
+	ManagedFields []string `json:"managedFields,omitempty"`
+}

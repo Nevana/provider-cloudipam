@@ -1,0 +1,11 @@
+apiVersion: iam.cloudipam.nevana.github.io/v1alpha1
+kind: Group
+metadata:
+  name: netops
+  namespace: platform
+spec:
+  forProvider:
+    name: netops
+    displayName: Network operations
+    # Leave members out to not manage them; synced members are always kept.
+    members: []

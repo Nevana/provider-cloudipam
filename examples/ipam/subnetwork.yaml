@@ -1,0 +1,13 @@
+apiVersion: ipam.cloudipam.nevana.github.io/v1alpha1
+kind: Subnetwork
+metadata:
+  name: acme-prod-app
+  namespace: team-a
+spec:
+  forProvider:
+    stageIdRef:
+      name: acme-prod
+    name: app
+    subnetType: internal
+    prefixLength: 24
+    region: eu-central-1

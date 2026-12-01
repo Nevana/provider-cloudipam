@@ -1,0 +1,5 @@
+/.work/
+/_output/
+/bin/
+*.xpkg
+cover.out

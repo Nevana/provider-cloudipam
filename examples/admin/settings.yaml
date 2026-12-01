@@ -1,0 +1,13 @@
+# Create at most one Settings object per server. Settings left out keep the server's
+# value; deleting the object leaves the server as it is.
+apiVersion: admin.cloudipam.nevana.github.io/v1alpha1
+kind: Settings
+metadata:
+  name: cloud-ipam
+  namespace: platform
+spec:
+  forProvider:
+    utilizationWarningThreshold: "0.8"
+    utilizationCriticalThreshold: "0.95"
+    protectNewBlocks: true
+    trashRetentionDays: 30

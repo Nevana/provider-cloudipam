@@ -1,0 +1,9 @@
+apiVersion: platform.example.com/v1alpha1
+kind: SubnetAllocation
+metadata:
+  name: checkout
+  namespace: team-a
+spec:
+  stage: acme-prod
+  prefixLength: 24
+  region: eu-central-1

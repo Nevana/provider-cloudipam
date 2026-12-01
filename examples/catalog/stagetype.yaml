@@ -1,0 +1,9 @@
+apiVersion: catalog.cloudipam.nevana.github.io/v1alpha1
+kind: StageType
+metadata:
+  name: staging
+  namespace: platform
+spec:
+  forProvider:
+    displayName: Staging
+    sortOrder: 35

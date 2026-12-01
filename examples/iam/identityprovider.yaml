@@ -1,0 +1,15 @@
+# The provider id is the external name (metadata.name). The client secret stays on
+# the cloud-ipam server, in the environment variable named by clientSecretEnv.
+apiVersion: iam.cloudipam.nevana.github.io/v1alpha1
+kind: IdentityProvider
+metadata:
+  name: entra
+  namespace: platform
+spec:
+  forProvider:
+    kind: entra
+    displayName: Microsoft Entra ID
+    clientId: 00000000-0000-0000-0000-000000000000
+    clientSecretEnv: IPAM_OIDC_ENTRA_SECRET
+    tenantId: 11111111-1111-1111-1111-111111111111
+    allowedDomains: [example.com]

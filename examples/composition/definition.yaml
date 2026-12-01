@@ -1,0 +1,39 @@
+# A self-service API for teams: "give me a subnet of this size in that stage".
+# Install function-patch-and-transform first (functions.yaml).
+apiVersion: apiextensions.crossplane.io/v2
+kind: CompositeResourceDefinition
+metadata:
+  name: subnetallocations.platform.example.com
+spec:
+  scope: Namespaced
+  group: platform.example.com
+  names:
+    kind: SubnetAllocation
+    plural: subnetallocations
+  versions:
+    - name: v1alpha1
+      served: true
+      referenceable: true
+      schema:
+        openAPIV3Schema:
+          type: object
+          properties:
+            spec:
+              type: object
+              required: [stage, prefixLength]
+              properties:
+                stage:
+                  type: string
+                  description: Name of the Stage, in the same namespace, to allocate from.
+                prefixLength:
+                  type: integer
+                  minimum: 16
+                  maximum: 28
+                region:
+                  type: string
+            status:
+              type: object
+              properties:
+                cidr:
+                  type: string
+                  description: The allocated range.

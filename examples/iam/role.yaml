@@ -1,0 +1,13 @@
+# Creates roles/custom.subnet-allocator.
+apiVersion: iam.cloudipam.nevana.github.io/v1alpha1
+kind: Role
+metadata:
+  name: subnet-allocator
+  namespace: platform
+spec:
+  forProvider:
+    title: Subnet allocator
+    permissions:
+      - ipam.subnetworks.create
+      - ipam.subnetworks.get
+      - ipam.subnetworks.list

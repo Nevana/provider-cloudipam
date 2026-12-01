@@ -1,0 +1,12 @@
+apiVersion: ipam.cloudipam.nevana.github.io/v1alpha1
+kind: Org
+metadata:
+  name: acme
+  namespace: team-a
+spec:
+  forProvider:
+    name: eu.acme.example
+    displayName: ACME Europe
+    hyperscaler: aws
+    labels:
+      cost-center: "4711"

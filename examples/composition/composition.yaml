@@ -1,0 +1,40 @@
+apiVersion: apiextensions.crossplane.io/v1
+kind: Composition
+metadata:
+  name: subnetallocation
+spec:
+  compositeTypeRef:
+    apiVersion: platform.example.com/v1alpha1
+    kind: SubnetAllocation
+  mode: Pipeline
+  pipeline:
+    - step: subnetwork
+      functionRef:
+        name: function-patch-and-transform
+      input:
+        apiVersion: pt.fn.crossplane.io/v1beta1
+        kind: Resources
+        resources:
+          - name: subnetwork
+            base:
+              apiVersion: ipam.cloudipam.nevana.github.io/v1alpha1
+              kind: Subnetwork
+              spec:
+                forProvider:
+                  subnetType: internal
+            patches:
+              - type: FromCompositeFieldPath
+                fromFieldPath: metadata.name
+                toFieldPath: spec.forProvider.name
+              - type: FromCompositeFieldPath
+                fromFieldPath: spec.stage
+                toFieldPath: spec.forProvider.stageIdRef.name
+              - type: FromCompositeFieldPath
+                fromFieldPath: spec.prefixLength
+                toFieldPath: spec.forProvider.prefixLength
+              - type: FromCompositeFieldPath
+                fromFieldPath: spec.region
+                toFieldPath: spec.forProvider.region
+              - type: ToCompositeFieldPath
+                fromFieldPath: status.atProvider.cidr
+                toFieldPath: status.cidr

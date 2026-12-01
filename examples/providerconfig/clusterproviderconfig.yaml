@@ -1,0 +1,25 @@
+# The API token, created for example with:
+#   kubectl -n crossplane-system create secret generic cloud-ipam-token --from-literal=token=ipam_t_...
+apiVersion: v1
+kind: Secret
+metadata:
+  name: cloud-ipam-token
+  namespace: crossplane-system
+type: Opaque
+stringData:
+  token: ipam_t_replace-me
+---
+# Managed resources in every namespace use the ClusterProviderConfig named "default"
+# unless they set spec.providerConfigRef.
+apiVersion: cloudipam.nevana.github.io/v1alpha1
+kind: ClusterProviderConfig
+metadata:
+  name: default
+spec:
+  url: https://ipam.example.com
+  credentials:
+    source: Secret
+    secretRef:
+      namespace: crossplane-system
+      name: cloud-ipam-token
+      key: token

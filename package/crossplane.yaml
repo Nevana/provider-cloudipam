@@ -1,0 +1,20 @@
+apiVersion: meta.pkg.crossplane.io/v1alpha1
+kind: Provider
+metadata:
+  name: provider-cloud-ipam
+  annotations:
+    meta.crossplane.io/maintainer: Nevana <https://github.com/Nevana>
+    meta.crossplane.io/source: github.com/Nevana/provider-cloud-ipam
+    meta.crossplane.io/license: Apache-2.0
+    meta.crossplane.io/description: |
+      Manage cloud-ipam with Crossplane: orgs, blocks, stages, subnetworks and
+      secondary ranges, the hyperscaler and type catalogs, IAM roles, groups,
+      service accounts, tokens, identity providers and global settings.
+    meta.crossplane.io/readme: |
+      See https://github.com/Nevana/provider-cloud-ipam for installation,
+      configuration and examples.
+spec:
+  crossplane:
+    version: ">=v2.0.0"
+  capabilities:
+    - safe-start

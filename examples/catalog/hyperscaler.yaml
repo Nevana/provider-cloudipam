@@ -1,0 +1,11 @@
+# The slug is the external name, which defaults to metadata.name.
+apiVersion: catalog.cloudipam.nevana.github.io/v1alpha1
+kind: Hyperscaler
+metadata:
+  name: stackit
+  namespace: platform
+spec:
+  forProvider:
+    displayName: STACKIT
+    reservedIpsPerSubnet: 4
+    enabled: true

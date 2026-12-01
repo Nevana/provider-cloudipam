@@ -1,0 +1,9 @@
+apiVersion: catalog.cloudipam.nevana.github.io/v1alpha1
+kind: SubnetType
+metadata:
+  name: database
+  namespace: platform
+spec:
+  forProvider:
+    displayName: Database
+    description: Subnets for managed databases.
