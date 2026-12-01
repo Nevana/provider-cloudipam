@@ -13,7 +13,8 @@ export GOTOOLCHAIN ?= go$(shell awk '$$1 == "go" { print $$2; exit }' go.mod)
 WORK               := $(CURDIR)/.work
 BIN                := $(WORK)/bin
 ENVTEST_K8S        ?= 1.34.x
-CROSSPLANE_VERSION ?= v2.5.0
+# The version crossplane/provider-template pins; it keeps spec.capabilities when it builds the package.
+CROSSPLANE_VERSION ?= v2.3.4
 GOLANGCI_VERSION   ?= v2.15.0
 CROSSPLANE         := $(BIN)/crossplane
 ENVTEST_ASSETS      = $(shell go run sigs.k8s.io/controller-runtime/tools/setup-envtest@release-0.23 use $(ENVTEST_K8S) --bin-dir $(BIN)/envtest -p path)

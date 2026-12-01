@@ -96,6 +96,10 @@ jobs:
           fi
           echo "cloud-ipam $tag" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          if ! docker pull -q "ghcr.io/nevana/cloud-ipam:$tag"; then
+            echo "::error::Cannot pull ghcr.io/nevana/cloud-ipam:$tag. Grant this repository read access: package cloud-ipam → Package settings → Manage Actions access → add provider-cloud-ipam (Read)."
+            exit 1
+          fi
           docker run -d --name ipam --network host \
             -e IPAM_DATABASE_URL='postgres://ipam:ipam@127.0.0.1:5432/ipam?sslmode=disable' \
             -e IPAM_LISTEN_ADDR=":$IPAM_PORT" -e IPAM_RATE_LIMIT=off \
