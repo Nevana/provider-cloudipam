@@ -11,7 +11,7 @@ stringData:
 ---
 # Managed resources in every namespace use the ClusterProviderConfig named "default"
 # unless they set spec.providerConfigRef.
-apiVersion: cloudipam.nevana.github.io/v1alpha1
+apiVersion: cloudipam.dev/v1alpha1
 kind: ClusterProviderConfig
 metadata:
   name: default

@@ -4,9 +4,9 @@ kind: CustomResourceDefinition
 metadata:
   annotations:
     controller-gen.kubebuilder.io/version: v0.23.0
-  name: providerconfigusages.cloudipam.nevana.github.io
+  name: providerconfigusages.cloudipam.dev
 spec:
-  group: cloudipam.nevana.github.io
+  group: cloudipam.dev
   names:
     categories:
     - crossplane

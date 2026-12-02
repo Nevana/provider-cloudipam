@@ -3,13 +3,13 @@
 [![ci](https://github.com/Nevana/provider-cloud-ipam/actions/workflows/ci.yml/badge.svg)](https://github.com/Nevana/provider-cloud-ipam/actions/workflows/ci.yml)
 [![license](https://img.shields.io/github/license/Nevana/provider-cloud-ipam)](LICENSE)
 
-A [Crossplane](https://crossplane.io) provider for [cloud-ipam](https://github.com/Nevana/cloudIPAM). It manages
+A [Crossplane](https://crossplane.io) provider for [cloud-ipam](https://cloudipam.dev) ([source](https://github.com/Nevana/cloudIPAM)). It manages
 the address hierarchy (orgs, blocks, stages, subnetworks, secondary ranges), the catalogs and IAM objects as
 Kubernetes resources, and lets the server pick free ranges. It is the Crossplane counterpart of
 [terraform-provider-cloud-ipam](https://github.com/Nevana/terraform-provider-cloud-ipam) and covers the same objects.
 
 ```yaml
-apiVersion: ipam.cloudipam.nevana.github.io/v1alpha1
+apiVersion: ipam.cloudipam.dev/v1alpha1
 kind: Subnetwork
 metadata:
   name: checkout
@@ -64,7 +64,7 @@ kubectl -n crossplane-system create secret generic cloud-ipam-token --from-liter
 ```
 
 ```yaml
-apiVersion: cloudipam.nevana.github.io/v1alpha1
+apiVersion: cloudipam.dev/v1alpha1
 kind: ClusterProviderConfig
 metadata:
   name: default            # used by every managed resource without spec.providerConfigRef
@@ -103,20 +103,20 @@ All resources are `v1alpha1` and namespaced. Every kind has an example in [`exam
 
 | Group | Kind | External name | References |
 | --- | --- | --- | --- |
-| `ipam.cloudipam.nevana.github.io` | `Org` | UUID (server-assigned) | `hyperscalerRef` → Hyperscaler |
+| `ipam.cloudipam.dev` | `Org` | UUID (server-assigned) | `hyperscalerRef` → Hyperscaler |
 | | `Block` | UUID | `orgIdRef` → Org |
 | | `Stage` | UUID | `blockIdRef` → Block, `stageTypeRef` → StageType |
 | | `Subnetwork` | UUID | `stageIdRef` → Stage, `subnetTypeRef` → SubnetType |
 | | `SecondaryRange` | UUID | `subnetworkIdRef` → Subnetwork |
-| `catalog.cloudipam.nevana.github.io` | `Hyperscaler` | slug = `metadata.name` | |
+| `catalog.cloudipam.dev` | `Hyperscaler` | slug = `metadata.name` | |
 | | `StageType` | slug = `metadata.name` | |
 | | `SubnetType` | slug = `metadata.name` | |
-| `iam.cloudipam.nevana.github.io` | `Role` | role name = `metadata.name` (id `roles/custom.<name>`) | |
+| `iam.cloudipam.dev` | `Role` | role name = `metadata.name` (id `roles/custom.<name>`) | |
 | | `Group` | UUID | |
 | | `ServiceAccount` | UUID | |
 | | `ServiceAccountToken` | token id | `serviceAccountIdRef` → ServiceAccount |
 | | `IdentityProvider` | provider id = `metadata.name` | |
-| `admin.cloudipam.nevana.github.io` | `Settings` | (single object per server) | |
+| `admin.cloudipam.dev` | `Settings` | (single object per server) | |
 
 `kubectl get cloudipam` lists all of them; `kubectl explain subnetwork.spec.forProvider` describes every field.
 

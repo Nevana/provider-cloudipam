@@ -21,7 +21,7 @@ stringData:
     replace with the PEM of the CA that signed the server certificate
     -----END CERTIFICATE-----
 ---
-apiVersion: cloudipam.nevana.github.io/v1alpha1
+apiVersion: cloudipam.dev/v1alpha1
 kind: ProviderConfig
 metadata:
   name: team-a

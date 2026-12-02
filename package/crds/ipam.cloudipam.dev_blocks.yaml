@@ -4,18 +4,18 @@ kind: CustomResourceDefinition
 metadata:
   annotations:
     controller-gen.kubebuilder.io/version: v0.23.0
-  name: orgs.ipam.cloudipam.nevana.github.io
+  name: blocks.ipam.cloudipam.dev
 spec:
-  group: ipam.cloudipam.nevana.github.io
+  group: ipam.cloudipam.dev
   names:
     categories:
     - crossplane
     - managed
     - cloudipam
-    kind: Org
-    listKind: OrgList
-    plural: orgs
-    singular: org
+    kind: Block
+    listKind: BlockList
+    plural: blocks
+    singular: block
   scope: Namespaced
   versions:
   - additionalPrinterColumns:
@@ -28,14 +28,16 @@ spec:
     - jsonPath: .metadata.annotations.crossplane\.io/external-name
       name: EXTERNAL-NAME
       type: string
+    - jsonPath: .status.atProvider.cidr
+      name: CIDR
+      type: string
     - jsonPath: .metadata.creationTimestamp
       name: AGE
       type: date
     name: v1alpha1
     schema:
       openAPIV3Schema:
-        description: 'A Org is the top level of the address hierarchy: an organization
-          that owns blocks.'
+        description: A Block is an address block of an org.
         properties:
           apiVersion:
             description: |-
@@ -55,32 +57,44 @@ spec:
           metadata:
             type: object
           spec:
-            description: A OrgSpec defines the desired state of a Org.
+            description: A BlockSpec defines the desired state of a Block.
             properties:
               forProvider:
-                description: OrgParameters are the configurable fields of an Org.
+                description: BlockParameters are the configurable fields of a Block.
                 properties:
+                  cidr:
+                    description: |-
+                      CIDR is the address range, for example 10.0.0.0/8. A change is applied
+                      in place; the server refuses one that would orphan a stage.
+                    maxLength: 49
+                    type: string
                   deletionProtection:
                     description: |-
-                      DeletionProtection makes the server refuse to delete the org, also when
-                      a delete cascades to it.
+                      DeletionProtection makes the server refuse to delete the block. When
+                      unset, the server's protect_new_blocks setting decides.
                     type: boolean
                   description:
                     description: Description is free text.
                     maxLength: 2048
                     type: string
-                  displayName:
-                    description: DisplayName is a human-readable name.
-                    maxLength: 128
-                    type: string
-                  hyperscaler:
-                    description: |-
-                      Hyperscaler is the slug of the cloud provider the org allocates for,
-                      for example aws, azure or gcp. It must be enabled on the server.
+                  labels:
+                    additionalProperties:
+                      type: string
+                    description: Labels are free-form key-value pairs.
+                    maxProperties: 64
+                    type: object
+                  name:
+                    description: Name of the block, a slug unique within the org.
                     pattern: ^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$
                     type: string
-                  hyperscalerRef:
-                    description: HyperscalerRef references a Hyperscaler to set hyperscaler.
+                  orgId:
+                    description: OrgID is the ID of the org that owns the block.
+                    type: string
+                    x-kubernetes-validations:
+                    - message: orgId is immutable
+                      rule: self == oldSelf
+                  orgIdRef:
+                    description: OrgIDRef references an Org to set orgId.
                     properties:
                       name:
                         description: Name of the referenced object.
@@ -116,9 +130,8 @@ spec:
                     required:
                     - name
                     type: object
-                  hyperscalerSelector:
-                    description: HyperscalerSelector selects a Hyperscaler to set
-                      hyperscaler.
+                  orgIdSelector:
+                    description: OrgIDSelector selects an Org to set orgId.
                     properties:
                       matchControllerRef:
                         description: |-
@@ -160,22 +173,9 @@ spec:
                             type: string
                         type: object
                     type: object
-                  labels:
-                    additionalProperties:
-                      type: string
-                    description: Labels are free-form key-value pairs.
-                    maxProperties: 64
-                    type: object
-                  name:
-                    description: 'Name of the org: a lower-case DNS name, unique on
-                      the server.'
-                    maxLength: 253
-                    pattern: ^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$
-                    type: string
                   recursiveDelete:
-                    description: |-
-                      RecursiveDelete deletes blocks, stages and subnetworks with the org.
-                      Off by default: the server refuses to delete an org that has blocks.
+                    description: RecursiveDelete deletes stages and subnetworks with
+                      the block.
                     type: boolean
                 type: object
               managementPolicies:
@@ -237,33 +237,30 @@ spec:
             - forProvider
             type: object
             x-kubernetes-validations:
+            - message: spec.forProvider.orgId is a required parameter
+              rule: '!(''*'' in self.managementPolicies || ''Create'' in self.managementPolicies
+                || ''Update'' in self.managementPolicies) || has(self.forProvider.orgId)
+                || has(self.forProvider.orgIdRef) || has(self.forProvider.orgIdSelector)'
             - message: spec.forProvider.name is a required parameter
               rule: '!(''*'' in self.managementPolicies || ''Create'' in self.managementPolicies
                 || ''Update'' in self.managementPolicies) || has(self.forProvider.name)'
-            - message: spec.forProvider.hyperscaler is a required parameter
+            - message: spec.forProvider.cidr is a required parameter
               rule: '!(''*'' in self.managementPolicies || ''Create'' in self.managementPolicies
-                || ''Update'' in self.managementPolicies) || has(self.forProvider.hyperscaler)
-                || has(self.forProvider.hyperscalerRef) || has(self.forProvider.hyperscalerSelector)'
+                || ''Update'' in self.managementPolicies) || has(self.forProvider.cidr)'
           status:
-            description: A OrgStatus represents the observed state of a Org.
+            description: A BlockStatus represents the observed state of a Block.
             properties:
               atProvider:
-                description: OrgObservation are the observable fields of an Org.
+                description: BlockObservation are the observable fields of a Block.
                 properties:
-                  blockCount:
-                    description: BlockCount is the number of blocks of the org.
-                    format: int64
-                    type: integer
+                  cidr:
+                    type: string
                   createdAt:
                     description: CreatedAt is when the object was created.
                     type: string
                   deletionProtection:
                     type: boolean
                   description:
-                    type: string
-                  displayName:
-                    type: string
-                  hyperscaler:
                     type: string
                   id:
                     description: ID assigned by the server (a UUID); also the external
@@ -274,6 +271,8 @@ spec:
                       type: string
                     type: object
                   name:
+                    type: string
+                  orgId:
                     type: string
                   revision:
                     description: Revision of the object, sent as If-Match on update

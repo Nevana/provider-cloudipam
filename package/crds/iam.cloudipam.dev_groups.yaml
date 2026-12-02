@@ -4,18 +4,18 @@ kind: CustomResourceDefinition
 metadata:
   annotations:
     controller-gen.kubebuilder.io/version: v0.23.0
-  name: hyperscalers.catalog.cloudipam.nevana.github.io
+  name: groups.iam.cloudipam.dev
 spec:
-  group: catalog.cloudipam.nevana.github.io
+  group: iam.cloudipam.dev
   names:
     categories:
     - crossplane
     - managed
     - cloudipam
-    kind: Hyperscaler
-    listKind: HyperscalerList
-    plural: hyperscalers
-    singular: hyperscaler
+    kind: Group
+    listKind: GroupList
+    plural: groups
+    singular: group
   scope: Namespaced
   versions:
   - additionalPrinterColumns:
@@ -34,8 +34,7 @@ spec:
     name: v1alpha1
     schema:
       openAPIV3Schema:
-        description: A Hyperscaler is a cloud provider that orgs allocate for. Its
-          external name is the slug and defaults to metadata.name.
+        description: A Group is a group of users that roles can be granted to.
         properties:
           apiVersion:
             description: |-
@@ -55,11 +54,10 @@ spec:
           metadata:
             type: object
           spec:
-            description: A HyperscalerSpec defines the desired state of a Hyperscaler.
+            description: A GroupSpec defines the desired state of a Group.
             properties:
               forProvider:
-                description: HyperscalerParameters are the configurable fields of
-                  a Hyperscaler.
+                description: GroupParameters are the configurable fields of a Group.
                 properties:
                   description:
                     description: Description is free text.
@@ -68,21 +66,20 @@ spec:
                   displayName:
                     description: DisplayName is a human-readable name.
                     maxLength: 128
-                    minLength: 1
                     type: string
-                  enabled:
+                  members:
                     description: |-
-                      Enabled is whether the hyperscaler can be selected for new orgs. The
-                      server defaults to true.
-                    type: boolean
-                  reservedIpsPerSubnet:
-                    description: |-
-                      ReservedIPsPerSubnet is the number of addresses the cloud reserves in
-                      every subnet (AWS 5, Azure 5, GCP 4). The server defaults to 0.
-                    format: int64
-                    maximum: 256
-                    minimum: 0
-                    type: integer
+                      Members are the user IDs of the manually added members. Leave unset to
+                      not manage members; set to [] to remove all. Members synced from an
+                      identity provider are kept and not listed.
+                    items:
+                      type: string
+                    type: array
+                    x-kubernetes-list-type: set
+                  name:
+                    description: Name of the group, a slug unique on the server.
+                    pattern: ^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$
+                    type: string
                 type: object
               managementPolicies:
                 default:
@@ -143,42 +140,28 @@ spec:
             - forProvider
             type: object
             x-kubernetes-validations:
-            - message: spec.forProvider.displayName is a required parameter
+            - message: spec.forProvider.name is a required parameter
               rule: '!(''*'' in self.managementPolicies || ''Create'' in self.managementPolicies
-                || ''Update'' in self.managementPolicies) || has(self.forProvider.displayName)'
+                || ''Update'' in self.managementPolicies) || has(self.forProvider.name)'
           status:
-            description: A HyperscalerStatus represents the observed state of a Hyperscaler.
+            description: A GroupStatus represents the observed state of a Group.
             properties:
               atProvider:
-                description: HyperscalerObservation are the observable fields of a
-                  Hyperscaler.
+                description: GroupObservation are the observable fields of a Group.
                 properties:
-                  createdAt:
-                    description: CreatedAt is when the entry was created.
-                    type: string
                   description:
                     type: string
                   displayName:
                     type: string
-                  enabled:
-                    type: boolean
-                  orgCount:
-                    description: OrgCount is the number of orgs that use the hyperscaler.
-                    format: int64
-                    type: integer
-                  reservedIpsPerSubnet:
-                    format: int64
-                    type: integer
-                  revision:
-                    description: Revision of the entry, sent as If-Match on update
-                      and delete.
-                    format: int64
-                    type: integer
-                  slug:
-                    description: Slug of the entry; equal to the external name.
+                  id:
+                    description: ID of the group (a UUID); also the external name.
                     type: string
-                  updatedAt:
-                    description: UpdatedAt is when the entry was last changed.
+                  members:
+                    description: Members are the manually added members.
+                    items:
+                      type: string
+                    type: array
+                  name:
                     type: string
                 type: object
               conditions:

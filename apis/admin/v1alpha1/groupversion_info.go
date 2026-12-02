@@ -16,7 +16,7 @@ limitations under the License.
 
 // Package v1alpha1 contains the global settings of cloud-ipam.
 // +kubebuilder:object:generate=true
-// +groupName=admin.cloudipam.nevana.github.io
+// +groupName=admin.cloudipam.dev
 // +versionName=v1alpha1
 package v1alpha1
 
@@ -28,7 +28,7 @@ import (
 
 // Package type metadata.
 const (
-	GroupName = "admin.cloudipam.nevana.github.io"
+	GroupName = "admin.cloudipam.dev"
 	Version   = "v1alpha1"
 )
 

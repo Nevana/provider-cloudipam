@@ -16,7 +16,7 @@ limitations under the License.
 
 // Package v1alpha1 contains the ProviderConfig types of the cloud-ipam provider.
 // +kubebuilder:object:generate=true
-// +groupName=cloudipam.nevana.github.io
+// +groupName=cloudipam.dev
 // +versionName=v1alpha1
 package v1alpha1
 
@@ -28,7 +28,7 @@ import (
 
 // Package type metadata.
 const (
-	GroupName = "cloudipam.nevana.github.io"
+	GroupName = "cloudipam.dev"
 	Version   = "v1alpha1"
 )
 

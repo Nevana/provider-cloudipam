@@ -1,6 +1,6 @@
 # Create at most one Settings object per server. Settings left out keep the server's
 # value; deleting the object leaves the server as it is.
-apiVersion: admin.cloudipam.nevana.github.io/v1alpha1
+apiVersion: admin.cloudipam.dev/v1alpha1
 kind: Settings
 metadata:
   name: cloud-ipam

@@ -62,8 +62,8 @@ func TestCRDValidation(t *testing.T) {
 		}
 		return u
 	}
-	const ipam = "ipam.cloudipam.nevana.github.io/v1alpha1"
-	const pcv = "cloudipam.nevana.github.io/v1alpha1"
+	const ipam = "ipam.cloudipam.dev/v1alpha1"
+	const pcv = "cloudipam.dev/v1alpha1"
 	secretCreds := map[string]any{"source": "Secret", "secretRef": map[string]any{"namespace": "team-a", "name": "s", "key": "token"}}
 	envCreds := map[string]any{"source": "Environment", "env": map[string]any{"name": "IPAM_TOKEN"}}
 
@@ -92,9 +92,9 @@ func TestCRDValidation(t *testing.T) {
 			"tls": map[string]any{"insecureSkipVerify": true, "caCertSecretRef": map[string]any{"namespace": "a", "name": "b", "key": "c"}}}),
 			"cannot be combined"},
 		{"url scheme", obj(pcv, "ClusterProviderConfig", "c3", map[string]any{"url": "ipam.example.com", "credentials": envCreds}), "spec.url"},
-		{"token fields", obj("iam.cloudipam.nevana.github.io/v1alpha1", "ServiceAccountToken", "t1", map[string]any{"forProvider": map[string]any{
+		{"token fields", obj("iam.cloudipam.dev/v1alpha1", "ServiceAccountToken", "t1", map[string]any{"forProvider": map[string]any{
 			"serviceAccountId": "x", "name": "ci", "expiresInDays": 30}}), ""},
-		{"settings threshold", obj("admin.cloudipam.nevana.github.io/v1alpha1", "Settings", "default", map[string]any{"forProvider": map[string]any{
+		{"settings threshold", obj("admin.cloudipam.dev/v1alpha1", "Settings", "default", map[string]any{"forProvider": map[string]any{
 			"utilizationWarningThreshold": "80%"}}), "utilizationWarningThreshold"},
 	}
 	for _, tc := range cases {

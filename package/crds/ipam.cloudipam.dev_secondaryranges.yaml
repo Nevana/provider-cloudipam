@@ -4,18 +4,18 @@ kind: CustomResourceDefinition
 metadata:
   annotations:
     controller-gen.kubebuilder.io/version: v0.23.0
-  name: identityproviders.iam.cloudipam.nevana.github.io
+  name: secondaryranges.ipam.cloudipam.dev
 spec:
-  group: iam.cloudipam.nevana.github.io
+  group: ipam.cloudipam.dev
   names:
     categories:
     - crossplane
     - managed
     - cloudipam
-    kind: IdentityProvider
-    listKind: IdentityProviderList
-    plural: identityproviders
-    singular: identityprovider
+    kind: SecondaryRange
+    listKind: SecondaryRangeList
+    plural: secondaryranges
+    singular: secondaryrange
   scope: Namespaced
   versions:
   - additionalPrinterColumns:
@@ -28,14 +28,17 @@ spec:
     - jsonPath: .metadata.annotations.crossplane\.io/external-name
       name: EXTERNAL-NAME
       type: string
+    - jsonPath: .status.atProvider.cidr
+      name: CIDR
+      type: string
     - jsonPath: .metadata.creationTimestamp
       name: AGE
       type: date
     name: v1alpha1
     schema:
       openAPIV3Schema:
-        description: A IdentityProvider is a sign-in provider (Google, Entra ID or
-          generic OIDC). Its external name is the provider id and defaults to metadata.name.
+        description: A SecondaryRange is a secondary range of a subnetwork, for example
+          for pods or services.
         properties:
           apiVersion:
             description: |-
@@ -55,64 +58,124 @@ spec:
           metadata:
             type: object
           spec:
-            description: A IdentityProviderSpec defines the desired state of a IdentityProvider.
+            description: A SecondaryRangeSpec defines the desired state of a SecondaryRange.
             properties:
               forProvider:
-                description: |-
-                  IdentityProviderParameters are the configurable fields of an
-                  IdentityProvider. The provider id (a slug) is the external name, which
-                  defaults to metadata.name. The client secret is never sent: clientSecretEnv
-                  names an environment variable on the cloud-ipam server.
+                description: SecondaryRangeParameters are the configurable fields
+                  of a SecondaryRange.
                 properties:
-                  allowedDomains:
-                    description: AllowedDomains are the e-mail domains that may sign
-                      in; empty allows all.
-                    items:
-                      type: string
-                    type: array
-                    x-kubernetes-list-type: set
-                  autoProvision:
-                    description: AutoProvision creates users on their first sign-in.
-                      Defaults to true.
-                    type: boolean
-                  clientId:
-                    description: ClientID is the OAuth client id.
+                  cidr:
+                    description: CIDR is the address range.
+                    maxLength: 49
                     type: string
-                  clientSecretEnv:
-                    description: |-
-                      ClientSecretEnv is the name of the server environment variable that
-                      holds the client secret, for example IPAM_OIDC_GOOGLE_SECRET.
-                    type: string
-                  displayName:
-                    description: DisplayName is shown on the sign-in page.
-                    maxLength: 128
-                    type: string
-                  enabled:
-                    description: Enabled is whether users can sign in with this provider.
-                      Defaults to true.
-                    type: boolean
-                  groupsClaim:
-                    description: |-
-                      GroupsClaim is the token claim that lists the user's groups. The server
-                      defaults to groups.
-                    type: string
-                  issuer:
-                    description: Issuer URL; required for oidc (https), fixed for
-                      the other kinds.
+                  description:
+                    description: Description is free text.
+                    maxLength: 2048
                     type: string
                   kind:
-                    description: Kind of provider.
+                    description: Kind of the range.
                     enum:
-                    - google
-                    - entra
-                    - oidc
+                    - pods
+                    - services
+                    type: string
+                  labels:
+                    additionalProperties:
+                      type: string
+                    description: Labels are free-form key-value pairs.
+                    maxProperties: 64
+                    type: object
+                  name:
+                    description: Name of the range, a slug unique within the subnetwork.
+                    pattern: ^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$
+                    type: string
+                  subnetworkId:
+                    description: SubnetworkID is the ID of the subnetwork the range
+                      belongs to.
                     type: string
                     x-kubernetes-validations:
-                    - message: kind is immutable
+                    - message: subnetworkId is immutable
                       rule: self == oldSelf
-                  tenantId:
-                    description: TenantID is required for entra.
-                    type: string
+                  subnetworkIdRef:
+                    description: SubnetworkIDRef references a Subnetwork to set subnetworkId.
+                    properties:
+                      name:
+                        description: Name of the referenced object.
+                        type: string
+                      namespace:
+                        description: Namespace of the referenced object
+                        type: string
+                      policy:
+                        description: Policies for referencing.
+                        properties:
+                          resolution:
+                            default: Required
+                            description: |-
+                              Resolution specifies whether resolution of this reference is required.
+                              The default is 'Required', which means the reconcile will fail if the
+                              reference cannot be resolved. 'Optional' means this reference will be
+                              a no-op if it cannot be resolved.
+                            enum:
+                            - Required
+                            - Optional
+                            type: string
+                          resolve:
+                            description: |-
+                              Resolve specifies when this reference should be resolved. The default
+                              is 'IfNotPresent', which will attempt to resolve the reference only when
+                              the corresponding field is not present. Use 'Always' to resolve the
+                              reference on every reconcile.
+                            enum:
+                            - Always
+                            - IfNotPresent
+                            type: string
+                        type: object
+                    required:
+                    - name
+                    type: object
+                  subnetworkIdSelector:
+                    description: SubnetworkIDSelector selects a Subnetwork to set
+                      subnetworkId.
+                    properties:
+                      matchControllerRef:
+                        description: |-
+                          MatchControllerRef ensures an object with the same controller reference
+                          as the selecting object is selected.
+                        type: boolean
+                      matchLabels:
+                        additionalProperties:
+                          type: string
+                        description: MatchLabels ensures an object with matching labels
+                          is selected.
+                        type: object
+                      namespace:
+                        description: Namespace for the selector
+                        type: string
+                      policy:
+                        description: Policies for selection.
+                        properties:
+                          resolution:
+                            default: Required
+                            description: |-
+                              Resolution specifies whether resolution of this reference is required.
+                              The default is 'Required', which means the reconcile will fail if the
+                              reference cannot be resolved. 'Optional' means this reference will be
+                              a no-op if it cannot be resolved.
+                            enum:
+                            - Required
+                            - Optional
+                            type: string
+                          resolve:
+                            description: |-
+                              Resolve specifies when this reference should be resolved. The default
+                              is 'IfNotPresent', which will attempt to resolve the reference only when
+                              the corresponding field is not present. Use 'Always' to resolve the
+                              reference on every reconcile.
+                            enum:
+                            - Always
+                            - IfNotPresent
+                            type: string
+                        type: object
+                    type: object
                 type: object
               managementPolicies:
                 default:
@@ -173,59 +236,57 @@ spec:
             - forProvider
             type: object
             x-kubernetes-validations:
+            - message: spec.forProvider.subnetworkId is a required parameter
+              rule: '!(''*'' in self.managementPolicies || ''Create'' in self.managementPolicies
+                || ''Update'' in self.managementPolicies) || has(self.forProvider.subnetworkId)
+                || has(self.forProvider.subnetworkIdRef) || has(self.forProvider.subnetworkIdSelector)'
+            - message: spec.forProvider.name is a required parameter
+              rule: '!(''*'' in self.managementPolicies || ''Create'' in self.managementPolicies
+                || ''Update'' in self.managementPolicies) || has(self.forProvider.name)'
             - message: spec.forProvider.kind is a required parameter
               rule: '!(''*'' in self.managementPolicies || ''Create'' in self.managementPolicies
                 || ''Update'' in self.managementPolicies) || has(self.forProvider.kind)'
-            - message: spec.forProvider.displayName is a required parameter
+            - message: spec.forProvider.cidr is a required parameter
               rule: '!(''*'' in self.managementPolicies || ''Create'' in self.managementPolicies
-                || ''Update'' in self.managementPolicies) || has(self.forProvider.displayName)'
-            - message: spec.forProvider.clientId is a required parameter
-              rule: '!(''*'' in self.managementPolicies || ''Create'' in self.managementPolicies
-                || ''Update'' in self.managementPolicies) || has(self.forProvider.clientId)'
-            - message: spec.forProvider.clientSecretEnv is a required parameter
-              rule: '!(''*'' in self.managementPolicies || ''Create'' in self.managementPolicies
-                || ''Update'' in self.managementPolicies) || has(self.forProvider.clientSecretEnv)'
+                || ''Update'' in self.managementPolicies) || has(self.forProvider.cidr)'
           status:
-            description: A IdentityProviderStatus represents the observed state of
-              a IdentityProvider.
+            description: A SecondaryRangeStatus represents the observed state of a
+              SecondaryRange.
             properties:
               atProvider:
-                description: IdentityProviderObservation are the observable fields
-                  of an IdentityProvider.
+                description: SecondaryRangeObservation are the observable fields of
+                  a SecondaryRange.
                 properties:
-                  allowedDomains:
-                    items:
-                      type: string
-                    type: array
-                  autoProvision:
-                    type: boolean
-                  clientId:
+                  cidr:
                     type: string
-                  clientSecretEnv:
+                  createdAt:
+                    description: CreatedAt is when the object was created.
                     type: string
-                  displayName:
-                    type: string
-                  enabled:
-                    type: boolean
-                  groupsClaim:
+                  description:
                     type: string
                   id:
-                    type: string
-                  issuer:
+                    description: ID assigned by the server (a UUID); also the external
+                      name.
                     type: string
                   kind:
                     type: string
-                  redirectUri:
-                    description: RedirectURI must be registered at the identity provider.
+                  labels:
+                    additionalProperties:
+                      type: string
+                    type: object
+                  name:
                     type: string
                   revision:
+                    description: Revision of the object, sent as If-Match on update
+                      and delete.
                     format: int64
                     type: integer
-                  secretConfigured:
-                    description: SecretConfigured is whether the secret variable is
-                      set on the server.
-                    type: boolean
-                  tenantId:
+                  subnetworkId:
+                    type: string
+                  totalAddresses:
+                    type: string
+                  updatedAt:
+                    description: UpdatedAt is when the object was last changed.
                     type: string
                 type: object
               conditions:

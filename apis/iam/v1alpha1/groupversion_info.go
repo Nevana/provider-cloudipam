@@ -16,7 +16,7 @@ limitations under the License.
 
 // Package v1alpha1 contains access control: roles, groups, service accounts, their tokens and identity providers.
 // +kubebuilder:object:generate=true
-// +groupName=iam.cloudipam.nevana.github.io
+// +groupName=iam.cloudipam.dev
 // +versionName=v1alpha1
 package v1alpha1
 
@@ -28,7 +28,7 @@ import (
 
 // Package type metadata.
 const (
-	GroupName = "iam.cloudipam.nevana.github.io"
+	GroupName = "iam.cloudipam.dev"
 	Version   = "v1alpha1"
 )
 

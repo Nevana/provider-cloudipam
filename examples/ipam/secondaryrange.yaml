@@ -1,4 +1,4 @@
-apiVersion: ipam.cloudipam.nevana.github.io/v1alpha1
+apiVersion: ipam.cloudipam.dev/v1alpha1
 kind: SecondaryRange
 metadata:
   name: acme-prod-app-pods

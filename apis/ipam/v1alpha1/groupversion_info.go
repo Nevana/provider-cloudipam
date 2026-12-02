@@ -16,7 +16,7 @@ limitations under the License.
 
 // Package v1alpha1 contains the address hierarchy: orgs, blocks, stages, subnetworks and secondary ranges.
 // +kubebuilder:object:generate=true
-// +groupName=ipam.cloudipam.nevana.github.io
+// +groupName=ipam.cloudipam.dev
 // +versionName=v1alpha1
 package v1alpha1
 
@@ -28,7 +28,7 @@ import (
 
 // Package type metadata.
 const (
-	GroupName = "ipam.cloudipam.nevana.github.io"
+	GroupName = "ipam.cloudipam.dev"
 	Version   = "v1alpha1"
 )
 

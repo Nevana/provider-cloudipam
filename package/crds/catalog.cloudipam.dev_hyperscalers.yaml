@@ -4,18 +4,18 @@ kind: CustomResourceDefinition
 metadata:
   annotations:
     controller-gen.kubebuilder.io/version: v0.23.0
-  name: secondaryranges.ipam.cloudipam.nevana.github.io
+  name: hyperscalers.catalog.cloudipam.dev
 spec:
-  group: ipam.cloudipam.nevana.github.io
+  group: catalog.cloudipam.dev
   names:
     categories:
     - crossplane
     - managed
     - cloudipam
-    kind: SecondaryRange
-    listKind: SecondaryRangeList
-    plural: secondaryranges
-    singular: secondaryrange
+    kind: Hyperscaler
+    listKind: HyperscalerList
+    plural: hyperscalers
+    singular: hyperscaler
   scope: Namespaced
   versions:
   - additionalPrinterColumns:
@@ -28,17 +28,14 @@ spec:
     - jsonPath: .metadata.annotations.crossplane\.io/external-name
       name: EXTERNAL-NAME
       type: string
-    - jsonPath: .status.atProvider.cidr
-      name: CIDR
-      type: string
     - jsonPath: .metadata.creationTimestamp
       name: AGE
       type: date
     name: v1alpha1
     schema:
       openAPIV3Schema:
-        description: A SecondaryRange is a secondary range of a subnetwork, for example
-          for pods or services.
+        description: A Hyperscaler is a cloud provider that orgs allocate for. Its
+          external name is the slug and defaults to metadata.name.
         properties:
           apiVersion:
             description: |-
@@ -58,124 +55,34 @@ spec:
           metadata:
             type: object
           spec:
-            description: A SecondaryRangeSpec defines the desired state of a SecondaryRange.
+            description: A HyperscalerSpec defines the desired state of a Hyperscaler.
             properties:
               forProvider:
-                description: SecondaryRangeParameters are the configurable fields
-                  of a SecondaryRange.
+                description: HyperscalerParameters are the configurable fields of
+                  a Hyperscaler.
                 properties:
-                  cidr:
-                    description: CIDR is the address range.
-                    maxLength: 49
-                    type: string
                   description:
                     description: Description is free text.
                     maxLength: 2048
                     type: string
-                  kind:
-                    description: Kind of the range.
-                    enum:
-                    - pods
-                    - services
+                  displayName:
+                    description: DisplayName is a human-readable name.
+                    maxLength: 128
+                    minLength: 1
                     type: string
-                  labels:
-                    additionalProperties:
-                      type: string
-                    description: Labels are free-form key-value pairs.
-                    maxProperties: 64
-                    type: object
-                  name:
-                    description: Name of the range, a slug unique within the subnetwork.
-                    pattern: ^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$
-                    type: string
-                  subnetworkId:
-                    description: SubnetworkID is the ID of the subnetwork the range
-                      belongs to.
-                    type: string
-                    x-kubernetes-validations:
-                    - message: subnetworkId is immutable
-                      rule: self == oldSelf
-                  subnetworkIdRef:
-                    description: SubnetworkIDRef references a Subnetwork to set subnetworkId.
-                    properties:
-                      name:
-                        description: Name of the referenced object.
-                        type: string
-                      namespace:
-                        description: Namespace of the referenced object
-                        type: string
-                      policy:
-                        description: Policies for referencing.
-                        properties:
-                          resolution:
-                            default: Required
-                            description: |-
-                              Resolution specifies whether resolution of this reference is required.
-                              The default is 'Required', which means the reconcile will fail if the
-                              reference cannot be resolved. 'Optional' means this reference will be
-                              a no-op if it cannot be resolved.
-                            enum:
-                            - Required
-                            - Optional
-                            type: string
-                          resolve:
-                            description: |-
-                              Resolve specifies when this reference should be resolved. The default
-                              is 'IfNotPresent', which will attempt to resolve the reference only when
-                              the corresponding field is not present. Use 'Always' to resolve the
-                              reference on every reconcile.
-                            enum:
-                            - Always
-                            - IfNotPresent
-                            type: string
-                        type: object
-                    required:
-                    - name
-                    type: object
-                  subnetworkIdSelector:
-                    description: SubnetworkIDSelector selects a Subnetwork to set
-                      subnetworkId.
-                    properties:
-                      matchControllerRef:
-                        description: |-
-                          MatchControllerRef ensures an object with the same controller reference
-                          as the selecting object is selected.
-                        type: boolean
-                      matchLabels:
-                        additionalProperties:
-                          type: string
-                        description: MatchLabels ensures an object with matching labels
-                          is selected.
-                        type: object
-                      namespace:
-                        description: Namespace for the selector
-                        type: string
-                      policy:
-                        description: Policies for selection.
-                        properties:
-                          resolution:
-                            default: Required
-                            description: |-
-                              Resolution specifies whether resolution of this reference is required.
-                              The default is 'Required', which means the reconcile will fail if the
-                              reference cannot be resolved. 'Optional' means this reference will be
-                              a no-op if it cannot be resolved.
-                            enum:
-                            - Required
-                            - Optional
-                            type: string
-                          resolve:
-                            description: |-
-                              Resolve specifies when this reference should be resolved. The default
-                              is 'IfNotPresent', which will attempt to resolve the reference only when
-                              the corresponding field is not present. Use 'Always' to resolve the
-                              reference on every reconcile.
-                            enum:
-                            - Always
-                            - IfNotPresent
-                            type: string
-                        type: object
-                    type: object
+                  enabled:
+                    description: |-
+                      Enabled is whether the hyperscaler can be selected for new orgs. The
+                      server defaults to true.
+                    type: boolean
+                  reservedIpsPerSubnet:
+                    description: |-
+                      ReservedIPsPerSubnet is the number of addresses the cloud reserves in
+                      every subnet (AWS 5, Azure 5, GCP 4). The server defaults to 0.
+                    format: int64
+                    maximum: 256
+                    minimum: 0
+                    type: integer
                 type: object
               managementPolicies:
                 default:
@@ -236,57 +143,42 @@ spec:
             - forProvider
             type: object
             x-kubernetes-validations:
-            - message: spec.forProvider.subnetworkId is a required parameter
+            - message: spec.forProvider.displayName is a required parameter
               rule: '!(''*'' in self.managementPolicies || ''Create'' in self.managementPolicies
-                || ''Update'' in self.managementPolicies) || has(self.forProvider.subnetworkId)
-                || has(self.forProvider.subnetworkIdRef) || has(self.forProvider.subnetworkIdSelector)'
-            - message: spec.forProvider.name is a required parameter
-              rule: '!(''*'' in self.managementPolicies || ''Create'' in self.managementPolicies
-                || ''Update'' in self.managementPolicies) || has(self.forProvider.name)'
-            - message: spec.forProvider.kind is a required parameter
-              rule: '!(''*'' in self.managementPolicies || ''Create'' in self.managementPolicies
-                || ''Update'' in self.managementPolicies) || has(self.forProvider.kind)'
-            - message: spec.forProvider.cidr is a required parameter
-              rule: '!(''*'' in self.managementPolicies || ''Create'' in self.managementPolicies
-                || ''Update'' in self.managementPolicies) || has(self.forProvider.cidr)'
+                || ''Update'' in self.managementPolicies) || has(self.forProvider.displayName)'
           status:
-            description: A SecondaryRangeStatus represents the observed state of a
-              SecondaryRange.
+            description: A HyperscalerStatus represents the observed state of a Hyperscaler.
             properties:
               atProvider:
-                description: SecondaryRangeObservation are the observable fields of
-                  a SecondaryRange.
+                description: HyperscalerObservation are the observable fields of a
+                  Hyperscaler.
                 properties:
-                  cidr:
-                    type: string
                   createdAt:
-                    description: CreatedAt is when the object was created.
+                    description: CreatedAt is when the entry was created.
                     type: string
                   description:
                     type: string
-                  id:
-                    description: ID assigned by the server (a UUID); also the external
-                      name.
+                  displayName:
                     type: string
-                  kind:
-                    type: string
-                  labels:
-                    additionalProperties:
-                      type: string
-                    type: object
-                  name:
-                    type: string
+                  enabled:
+                    type: boolean
+                  orgCount:
+                    description: OrgCount is the number of orgs that use the hyperscaler.
+                    format: int64
+                    type: integer
+                  reservedIpsPerSubnet:
+                    format: int64
+                    type: integer
                   revision:
-                    description: Revision of the object, sent as If-Match on update
+                    description: Revision of the entry, sent as If-Match on update
                       and delete.
                     format: int64
                     type: integer
-                  subnetworkId:
-                    type: string
-                  totalAddresses:
+                  slug:
+                    description: Slug of the entry; equal to the external name.
                     type: string
                   updatedAt:
-                    description: UpdatedAt is when the object was last changed.
+                    description: UpdatedAt is when the entry was last changed.
                     type: string
                 type: object
               conditions:

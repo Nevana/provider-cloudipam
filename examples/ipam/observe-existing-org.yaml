@@ -1,7 +1,7 @@
 # Observe an org that exists already, without managing it: set its UUID as the
 # external name and only the Observe policy. status.atProvider then shows it,
 # and other resources can reference it.
-apiVersion: ipam.cloudipam.nevana.github.io/v1alpha1
+apiVersion: ipam.cloudipam.dev/v1alpha1
 kind: Org
 metadata:
   name: legacy

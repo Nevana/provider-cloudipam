@@ -16,7 +16,7 @@ limitations under the License.
 
 // Package v1alpha1 contains the admin catalogs: hyperscalers, stage types and subnet types.
 // +kubebuilder:object:generate=true
-// +groupName=catalog.cloudipam.nevana.github.io
+// +groupName=catalog.cloudipam.dev
 // +versionName=v1alpha1
 package v1alpha1
 
@@ -28,7 +28,7 @@ import (
 
 // Package type metadata.
 const (
-	GroupName = "catalog.cloudipam.nevana.github.io"
+	GroupName = "catalog.cloudipam.dev"
 	Version   = "v1alpha1"
 )
 

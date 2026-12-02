@@ -1,4 +1,4 @@
-apiVersion: catalog.cloudipam.nevana.github.io/v1alpha1
+apiVersion: catalog.cloudipam.dev/v1alpha1
 kind: SubnetType
 metadata:
   name: database

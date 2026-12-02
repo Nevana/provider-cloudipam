@@ -1,4 +1,4 @@
-apiVersion: iam.cloudipam.nevana.github.io/v1alpha1
+apiVersion: iam.cloudipam.dev/v1alpha1
 kind: Group
 metadata:
   name: netops

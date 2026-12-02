@@ -4,18 +4,18 @@ kind: CustomResourceDefinition
 metadata:
   annotations:
     controller-gen.kubebuilder.io/version: v0.23.0
-  name: blocks.ipam.cloudipam.nevana.github.io
+  name: stagetypes.catalog.cloudipam.dev
 spec:
-  group: ipam.cloudipam.nevana.github.io
+  group: catalog.cloudipam.dev
   names:
     categories:
     - crossplane
     - managed
     - cloudipam
-    kind: Block
-    listKind: BlockList
-    plural: blocks
-    singular: block
+    kind: StageType
+    listKind: StageTypeList
+    plural: stagetypes
+    singular: stagetype
   scope: Namespaced
   versions:
   - additionalPrinterColumns:
@@ -28,16 +28,14 @@ spec:
     - jsonPath: .metadata.annotations.crossplane\.io/external-name
       name: EXTERNAL-NAME
       type: string
-    - jsonPath: .status.atProvider.cidr
-      name: CIDR
-      type: string
     - jsonPath: .metadata.creationTimestamp
       name: AGE
       type: date
     name: v1alpha1
     schema:
       openAPIV3Schema:
-        description: A Block is an address block of an org.
+        description: A StageType is a stage type, for example prod, that stages refer
+          to. Its external name is the slug and defaults to metadata.name.
         properties:
           apiVersion:
             description: |-
@@ -57,126 +55,31 @@ spec:
           metadata:
             type: object
           spec:
-            description: A BlockSpec defines the desired state of a Block.
+            description: A StageTypeSpec defines the desired state of a StageType.
             properties:
               forProvider:
-                description: BlockParameters are the configurable fields of a Block.
+                description: StageTypeParameters are the configurable fields of a
+                  StageType.
                 properties:
-                  cidr:
-                    description: |-
-                      CIDR is the address range, for example 10.0.0.0/8. A change is applied
-                      in place; the server refuses one that would orphan a stage.
-                    maxLength: 49
-                    type: string
-                  deletionProtection:
-                    description: |-
-                      DeletionProtection makes the server refuse to delete the block. When
-                      unset, the server's protect_new_blocks setting decides.
-                    type: boolean
                   description:
                     description: Description is free text.
                     maxLength: 2048
                     type: string
-                  labels:
-                    additionalProperties:
-                      type: string
-                    description: Labels are free-form key-value pairs.
-                    maxProperties: 64
-                    type: object
-                  name:
-                    description: Name of the block, a slug unique within the org.
-                    pattern: ^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$
+                  displayName:
+                    description: DisplayName is a human-readable name.
+                    maxLength: 128
+                    minLength: 1
                     type: string
-                  orgId:
-                    description: OrgID is the ID of the org that owns the block.
-                    type: string
-                    x-kubernetes-validations:
-                    - message: orgId is immutable
-                      rule: self == oldSelf
-                  orgIdRef:
-                    description: OrgIDRef references an Org to set orgId.
-                    properties:
-                      name:
-                        description: Name of the referenced object.
-                        type: string
-                      namespace:
-                        description: Namespace of the referenced object
-                        type: string
-                      policy:
-                        description: Policies for referencing.
-                        properties:
-                          resolution:
-                            default: Required
-                            description: |-
-                              Resolution specifies whether resolution of this reference is required.
-                              The default is 'Required', which means the reconcile will fail if the
-                              reference cannot be resolved. 'Optional' means this reference will be
-                              a no-op if it cannot be resolved.
-                            enum:
-                            - Required
-                            - Optional
-                            type: string
-                          resolve:
-                            description: |-
-                              Resolve specifies when this reference should be resolved. The default
-                              is 'IfNotPresent', which will attempt to resolve the reference only when
-                              the corresponding field is not present. Use 'Always' to resolve the
-                              reference on every reconcile.
-                            enum:
-                            - Always
-                            - IfNotPresent
-                            type: string
-                        type: object
-                    required:
-                    - name
-                    type: object
-                  orgIdSelector:
-                    description: OrgIDSelector selects an Org to set orgId.
-                    properties:
-                      matchControllerRef:
-                        description: |-
-                          MatchControllerRef ensures an object with the same controller reference
-                          as the selecting object is selected.
-                        type: boolean
-                      matchLabels:
-                        additionalProperties:
-                          type: string
-                        description: MatchLabels ensures an object with matching labels
-                          is selected.
-                        type: object
-                      namespace:
-                        description: Namespace for the selector
-                        type: string
-                      policy:
-                        description: Policies for selection.
-                        properties:
-                          resolution:
-                            default: Required
-                            description: |-
-                              Resolution specifies whether resolution of this reference is required.
-                              The default is 'Required', which means the reconcile will fail if the
-                              reference cannot be resolved. 'Optional' means this reference will be
-                              a no-op if it cannot be resolved.
-                            enum:
-                            - Required
-                            - Optional
-                            type: string
-                          resolve:
-                            description: |-
-                              Resolve specifies when this reference should be resolved. The default
-                              is 'IfNotPresent', which will attempt to resolve the reference only when
-                              the corresponding field is not present. Use 'Always' to resolve the
-                              reference on every reconcile.
-                            enum:
-                            - Always
-                            - IfNotPresent
-                            type: string
-                        type: object
-                    type: object
-                  recursiveDelete:
-                    description: RecursiveDelete deletes stages and subnetworks with
-                      the block.
+                  isDefault:
+                    description: IsDefault marks the entry as pre-selected in forms.
                     type: boolean
+                  sortOrder:
+                    description: SortOrder is the position in lists. The server defaults
+                      to 100.
+                    format: int64
+                    maximum: 10000
+                    minimum: 0
+                    type: integer
                 type: object
               managementPolicies:
                 default:
@@ -237,51 +140,43 @@ spec:
             - forProvider
             type: object
             x-kubernetes-validations:
-            - message: spec.forProvider.orgId is a required parameter
+            - message: spec.forProvider.displayName is a required parameter
               rule: '!(''*'' in self.managementPolicies || ''Create'' in self.managementPolicies
-                || ''Update'' in self.managementPolicies) || has(self.forProvider.orgId)
-                || has(self.forProvider.orgIdRef) || has(self.forProvider.orgIdSelector)'
-            - message: spec.forProvider.name is a required parameter
-              rule: '!(''*'' in self.managementPolicies || ''Create'' in self.managementPolicies
-                || ''Update'' in self.managementPolicies) || has(self.forProvider.name)'
-            - message: spec.forProvider.cidr is a required parameter
-              rule: '!(''*'' in self.managementPolicies || ''Create'' in self.managementPolicies
-                || ''Update'' in self.managementPolicies) || has(self.forProvider.cidr)'
+                || ''Update'' in self.managementPolicies) || has(self.forProvider.displayName)'
           status:
-            description: A BlockStatus represents the observed state of a Block.
+            description: A StageTypeStatus represents the observed state of a StageType.
             properties:
               atProvider:
-                description: BlockObservation are the observable fields of a Block.
+                description: StageTypeObservation are the observable fields of a StageType.
                 properties:
-                  cidr:
-                    type: string
                   createdAt:
-                    description: CreatedAt is when the object was created.
+                    description: CreatedAt is when the entry was created.
                     type: string
-                  deletionProtection:
-                    type: boolean
                   description:
                     type: string
-                  id:
-                    description: ID assigned by the server (a UUID); also the external
-                      name.
+                  displayName:
                     type: string
-                  labels:
-                    additionalProperties:
-                      type: string
-                    type: object
-                  name:
-                    type: string
-                  orgId:
-                    type: string
+                  isDefault:
+                    type: boolean
                   revision:
-                    description: Revision of the object, sent as If-Match on update
+                    description: Revision of the entry, sent as If-Match on update
                       and delete.
                     format: int64
                     type: integer
-                  updatedAt:
-                    description: UpdatedAt is when the object was last changed.
+                  slug:
+                    description: Slug of the entry; equal to the external name.
                     type: string
+                  sortOrder:
+                    format: int64
+                    type: integer
+                  updatedAt:
+                    description: UpdatedAt is when the entry was last changed.
+                    type: string
+                  usageCount:
+                    description: UsageCount is the number of stages or subnetworks
+                      of this type.
+                    format: int64
+                    type: integer
                 type: object
               conditions:
                 description: Conditions of the resource.

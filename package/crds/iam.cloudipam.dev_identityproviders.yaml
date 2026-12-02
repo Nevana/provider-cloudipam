@@ -4,18 +4,18 @@ kind: CustomResourceDefinition
 metadata:
   annotations:
     controller-gen.kubebuilder.io/version: v0.23.0
-  name: settings.admin.cloudipam.nevana.github.io
+  name: identityproviders.iam.cloudipam.dev
 spec:
-  group: admin.cloudipam.nevana.github.io
+  group: iam.cloudipam.dev
   names:
     categories:
     - crossplane
     - managed
     - cloudipam
-    kind: Settings
-    listKind: SettingsList
-    plural: settings
-    singular: settings
+    kind: IdentityProvider
+    listKind: IdentityProviderList
+    plural: identityproviders
+    singular: identityprovider
   scope: Namespaced
   versions:
   - additionalPrinterColumns:
@@ -34,8 +34,8 @@ spec:
     name: v1alpha1
     schema:
       openAPIV3Schema:
-        description: A Settings is the global settings of cloud-ipam, a single object
-          per server. Deleting it leaves the server values as they are.
+        description: A IdentityProvider is a sign-in provider (Google, Entra ID or
+          generic OIDC). Its external name is the provider id and defaults to metadata.name.
         properties:
           apiVersion:
             description: |-
@@ -55,115 +55,64 @@ spec:
           metadata:
             type: object
           spec:
-            description: A SettingsSpec defines the desired state of a Settings.
+            description: A IdentityProviderSpec defines the desired state of a IdentityProvider.
             properties:
               forProvider:
                 description: |-
-                  SettingsParameters are the global settings to manage. A setting left unset
-                  is not managed: it keeps the server's value and is copied into the spec
-                  (late initialization). Settings fixed by the deployment
-                  (IPAM_MANAGED_SETTINGS) cannot be changed. Webhooks are not managed here.
-                  Create at most one Settings object per server; it needs an admin token.
+                  IdentityProviderParameters are the configurable fields of an
+                  IdentityProvider. The provider id (a slug) is the external name, which
+                  defaults to metadata.name. The client secret is never sent: clientSecretEnv
+                  names an environment variable on the cloud-ipam server.
                 properties:
-                  alertEvalIntervalSeconds:
-                    description: AlertEvalIntervalSeconds is the time between alert
-                      evaluations.
-                    format: int64
-                    maximum: 3600
-                    minimum: 10
-                    type: integer
-                  alertmanagerUrl:
-                    description: AlertmanagerURL is the base URL of an Alertmanager
-                      to push alerts to.
-                    type: string
-                  auditRetentionDays:
-                    description: AuditRetentionDays is how long audit events are kept;
-                      0 keeps them forever.
-                    format: int64
-                    minimum: 0
-                    type: integer
-                  capacityExhaustionAlertDays:
-                    description: |-
-                      CapacityExhaustionAlertDays warns when a block or stage is forecast to be
-                      full within this many days; 0 turns it off.
-                    format: int64
-                    minimum: 0
-                    type: integer
-                  elasticApiKeyEnv:
-                    description: |-
-                      ElasticAPIKeyEnv names the server variable holding the Elastic API key
-                      (IPAM_LOG_EXPORT_...).
-                    type: string
-                  elasticIndex:
-                    description: ElasticIndex is the Elastic index or data stream.
-                    type: string
-                  elasticUrl:
-                    description: ElasticURL is the base URL of Elasticsearch for the
-                      audit log export.
-                    type: string
-                  logExportBatchSize:
-                    description: LogExportBatchSize is the number of audit events
-                      per request to a sink.
-                    format: int64
-                    maximum: 5000
-                    minimum: 1
-                    type: integer
-                  logExportIntervalSeconds:
-                    description: LogExportIntervalSeconds is the time between export
-                      rounds.
-                    format: int64
-                    maximum: 3600
-                    minimum: 1
-                    type: integer
-                  protectNewBlocks:
-                    description: |-
-                      ProtectNewBlocks gives new blocks deletion protection unless the create
-                      request says otherwise.
+                  allowedDomains:
+                    description: AllowedDomains are the e-mail domains that may sign
+                      in; empty allows all.
+                    items:
+                      type: string
+                    type: array
+                    x-kubernetes-list-type: set
+                  autoProvision:
+                    description: AutoProvision creates users on their first sign-in.
+                      Defaults to true.
                     type: boolean
-                  requireMfaLocalAdmins:
-                    description: RequireMFALocalAdmins makes local super admins set
-                      up two-factor sign-in.
+                  clientId:
+                    description: ClientID is the OAuth client id.
+                    type: string
+                  clientSecretEnv:
+                    description: |-
+                      ClientSecretEnv is the name of the server environment variable that
+                      holds the client secret, for example IPAM_OIDC_GOOGLE_SECRET.
+                    type: string
+                  displayName:
+                    description: DisplayName is shown on the sign-in page.
+                    maxLength: 128
+                    type: string
+                  enabled:
+                    description: Enabled is whether users can sign in with this provider.
+                      Defaults to true.
                     type: boolean
-                  splunkHecUrl:
-                    description: SplunkHECURL is the Splunk HTTP Event Collector base
-                      URL.
-                    type: string
-                  splunkIndex:
-                    description: SplunkIndex is the Splunk index; unset uses the token's
-                      default.
-                    type: string
-                  splunkSourcetype:
-                    description: SplunkSourcetype is the Splunk sourcetype.
-                    type: string
-                  splunkTokenEnv:
+                  groupsClaim:
                     description: |-
-                      SplunkTokenEnv names the server variable holding the HEC token
-                      (IPAM_LOG_EXPORT_...).
+                      GroupsClaim is the token claim that lists the user's groups. The server
+                      defaults to groups.
                     type: string
-                  trashRetentionDays:
-                    description: |-
-                      TrashRetentionDays is how long a deleted org, block or stage can be
-                      restored; 0 deletes at once.
-                    format: int64
-                    minimum: 0
-                    type: integer
-                  utilizationCriticalThreshold:
-                    description: |-
-                      UtilizationCriticalThreshold is the share that raises a critical alert:
-                      a decimal number greater than the warning threshold and at most 1.
-                    pattern: ^(0?\.[0-9]+|1(\.0+)?)$
+                  issuer:
+                    description: Issuer URL; required for oidc (https), fixed for
+                      the other kinds.
                     type: string
-                  utilizationWarningThreshold:
-                    description: |-
-                      UtilizationWarningThreshold is the share of used addresses that raises
-                      a warning: a decimal number between 0 and 1, exclusive, for example "0.8".
-                    pattern: ^0?\.[0-9]+$
+                  kind:
+                    description: Kind of provider.
+                    enum:
+                    - google
+                    - entra
+                    - oidc
                     type: string
-                  webhookAllowPrivateTargets:
-                    description: |-
-                      WebhookAllowPrivateTargets lets webhooks reach private, loopback and
-                      link-local addresses.
-                    type: boolean
+                    x-kubernetes-validations:
+                    - message: kind is immutable
+                      rule: self == oldSelf
+                  tenantId:
+                    description: TenantID is required for entra.
+                    type: string
                 type: object
               managementPolicies:
                 default:
@@ -223,23 +172,60 @@ spec:
             required:
             - forProvider
             type: object
+            x-kubernetes-validations:
+            - message: spec.forProvider.kind is a required parameter
+              rule: '!(''*'' in self.managementPolicies || ''Create'' in self.managementPolicies
+                || ''Update'' in self.managementPolicies) || has(self.forProvider.kind)'
+            - message: spec.forProvider.displayName is a required parameter
+              rule: '!(''*'' in self.managementPolicies || ''Create'' in self.managementPolicies
+                || ''Update'' in self.managementPolicies) || has(self.forProvider.displayName)'
+            - message: spec.forProvider.clientId is a required parameter
+              rule: '!(''*'' in self.managementPolicies || ''Create'' in self.managementPolicies
+                || ''Update'' in self.managementPolicies) || has(self.forProvider.clientId)'
+            - message: spec.forProvider.clientSecretEnv is a required parameter
+              rule: '!(''*'' in self.managementPolicies || ''Create'' in self.managementPolicies
+                || ''Update'' in self.managementPolicies) || has(self.forProvider.clientSecretEnv)'
           status:
-            description: A SettingsStatus represents the observed state of a Settings.
+            description: A IdentityProviderStatus represents the observed state of
+              a IdentityProvider.
             properties:
               atProvider:
-                description: SettingsObservation are the observable fields of Settings.
+                description: IdentityProviderObservation are the observable fields
+                  of an IdentityProvider.
                 properties:
-                  managedFields:
-                    description: ManagedFields are the settings fixed by the deployment.
+                  allowedDomains:
                     items:
                       type: string
                     type: array
+                  autoProvision:
+                    type: boolean
+                  clientId:
+                    type: string
+                  clientSecretEnv:
+                    type: string
+                  displayName:
+                    type: string
+                  enabled:
+                    type: boolean
+                  groupsClaim:
+                    type: string
+                  id:
+                    type: string
+                  issuer:
+                    type: string
+                  kind:
+                    type: string
+                  redirectUri:
+                    description: RedirectURI must be registered at the identity provider.
+                    type: string
                   revision:
-                    description: Revision of the settings, sent as If-Match on update.
                     format: int64
                     type: integer
-                  updatedAt:
-                    description: UpdatedAt is when the settings were last changed.
+                  secretConfigured:
+                    description: SecretConfigured is whether the secret variable is
+                      set on the server.
+                    type: boolean
+                  tenantId:
                     type: string
                 type: object
               conditions:
