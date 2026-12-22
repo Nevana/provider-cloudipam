@@ -1,4 +1,4 @@
-module github.com/Nevana/provider-cloud-ipam
+module github.com/Nevana/provider-cloudipam
 
 go 1.27.4
 

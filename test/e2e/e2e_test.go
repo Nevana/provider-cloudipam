@@ -1,7 +1,7 @@
 //go:build e2e
 
 /*
-Copyright 2026 The provider-cloud-ipam Authors.
+Copyright 2026 The provider-cloudipam Authors.
 
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
@@ -43,13 +43,13 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/envtest"
 
-	"github.com/Nevana/provider-cloud-ipam/apis"
-	adminv1alpha1 "github.com/Nevana/provider-cloud-ipam/apis/admin/v1alpha1"
-	catalogv1alpha1 "github.com/Nevana/provider-cloud-ipam/apis/catalog/v1alpha1"
-	iamv1alpha1 "github.com/Nevana/provider-cloud-ipam/apis/iam/v1alpha1"
-	ipamv1alpha1 "github.com/Nevana/provider-cloud-ipam/apis/ipam/v1alpha1"
-	apisv1alpha1 "github.com/Nevana/provider-cloud-ipam/apis/v1alpha1"
-	"github.com/Nevana/provider-cloud-ipam/internal/clients/cloudipam"
+	"github.com/Nevana/provider-cloudipam/apis"
+	adminv1alpha1 "github.com/Nevana/provider-cloudipam/apis/admin/v1alpha1"
+	catalogv1alpha1 "github.com/Nevana/provider-cloudipam/apis/catalog/v1alpha1"
+	iamv1alpha1 "github.com/Nevana/provider-cloudipam/apis/iam/v1alpha1"
+	ipamv1alpha1 "github.com/Nevana/provider-cloudipam/apis/ipam/v1alpha1"
+	apisv1alpha1 "github.com/Nevana/provider-cloudipam/apis/v1alpha1"
+	"github.com/Nevana/provider-cloudipam/internal/clients/cloudipam"
 )
 
 const ns = "e2e"

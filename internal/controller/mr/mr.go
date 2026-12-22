@@ -1,5 +1,5 @@
 /*
-Copyright 2026 The provider-cloud-ipam Authors.
+Copyright 2026 The provider-cloudipam Authors.
 
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
@@ -38,9 +38,9 @@ import (
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
-	apisv1alpha1 "github.com/Nevana/provider-cloud-ipam/apis/v1alpha1"
-	"github.com/Nevana/provider-cloud-ipam/internal/clients/cloudipam"
-	"github.com/Nevana/provider-cloud-ipam/internal/version"
+	apisv1alpha1 "github.com/Nevana/provider-cloudipam/apis/v1alpha1"
+	"github.com/Nevana/provider-cloudipam/internal/clients/cloudipam"
+	"github.com/Nevana/provider-cloudipam/internal/version"
 )
 
 // Options are the controller options plus the shared client cache.
@@ -192,7 +192,7 @@ func ResolveConfig(ctx context.Context, kube client.Client, namespace string, re
 		Token:      strings.TrimSpace(string(token)),
 		Timeout:    cloudipam.DefaultTimeout,
 		MaxRetries: cloudipam.DefaultMaxRetries,
-		UserAgent:  fmt.Sprintf("provider-cloud-ipam/%s", version.Version),
+		UserAgent:  fmt.Sprintf("provider-cloudipam/%s", version.Version),
 	}
 	if spec.RequestTimeout != nil {
 		cfg.Timeout = spec.RequestTimeout.Duration

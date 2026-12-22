@@ -1,5 +1,5 @@
 /*
-Copyright 2026 The provider-cloud-ipam Authors.
+Copyright 2026 The provider-cloudipam Authors.
 
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
@@ -20,11 +20,11 @@ package apis
 import (
 	"k8s.io/apimachinery/pkg/runtime"
 
-	adminv1alpha1 "github.com/Nevana/provider-cloud-ipam/apis/admin/v1alpha1"
-	catalogv1alpha1 "github.com/Nevana/provider-cloud-ipam/apis/catalog/v1alpha1"
-	iamv1alpha1 "github.com/Nevana/provider-cloud-ipam/apis/iam/v1alpha1"
-	ipamv1alpha1 "github.com/Nevana/provider-cloud-ipam/apis/ipam/v1alpha1"
-	cloudipamv1alpha1 "github.com/Nevana/provider-cloud-ipam/apis/v1alpha1"
+	adminv1alpha1 "github.com/Nevana/provider-cloudipam/apis/admin/v1alpha1"
+	catalogv1alpha1 "github.com/Nevana/provider-cloudipam/apis/catalog/v1alpha1"
+	iamv1alpha1 "github.com/Nevana/provider-cloudipam/apis/iam/v1alpha1"
+	ipamv1alpha1 "github.com/Nevana/provider-cloudipam/apis/ipam/v1alpha1"
+	cloudipamv1alpha1 "github.com/Nevana/provider-cloudipam/apis/v1alpha1"
 )
 
 // AddToSchemes may be used to add all resources defined in the project to a Scheme.

@@ -1,5 +1,5 @@
 /*
-Copyright 2026 The provider-cloud-ipam Authors.
+Copyright 2026 The provider-cloudipam Authors.
 
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
@@ -19,11 +19,11 @@ package apis
 import (
 	"github.com/crossplane/crossplane-runtime/v2/pkg/resource"
 
-	adminv1alpha1 "github.com/Nevana/provider-cloud-ipam/apis/admin/v1alpha1"
-	catalogv1alpha1 "github.com/Nevana/provider-cloud-ipam/apis/catalog/v1alpha1"
-	iamv1alpha1 "github.com/Nevana/provider-cloud-ipam/apis/iam/v1alpha1"
-	ipamv1alpha1 "github.com/Nevana/provider-cloud-ipam/apis/ipam/v1alpha1"
-	cloudipamv1alpha1 "github.com/Nevana/provider-cloud-ipam/apis/v1alpha1"
+	adminv1alpha1 "github.com/Nevana/provider-cloudipam/apis/admin/v1alpha1"
+	catalogv1alpha1 "github.com/Nevana/provider-cloudipam/apis/catalog/v1alpha1"
+	iamv1alpha1 "github.com/Nevana/provider-cloudipam/apis/iam/v1alpha1"
+	ipamv1alpha1 "github.com/Nevana/provider-cloudipam/apis/ipam/v1alpha1"
+	cloudipamv1alpha1 "github.com/Nevana/provider-cloudipam/apis/v1alpha1"
 )
 
 // The generated method sets make the types satisfy the crossplane-runtime interfaces. The checks live in a

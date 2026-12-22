@@ -1,5 +1,5 @@
 /*
-Copyright 2026 The provider-cloud-ipam Authors.
+Copyright 2026 The provider-cloudipam Authors.
 
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
@@ -22,9 +22,9 @@ import (
 
 	"github.com/crossplane/crossplane-runtime/v2/pkg/meta"
 
-	v1alpha1 "github.com/Nevana/provider-cloud-ipam/apis/catalog/v1alpha1"
-	"github.com/Nevana/provider-cloud-ipam/internal/clients/cloudipam/fakeipam"
-	"github.com/Nevana/provider-cloud-ipam/internal/controller/mr/mrtest"
+	v1alpha1 "github.com/Nevana/provider-cloudipam/apis/catalog/v1alpha1"
+	"github.com/Nevana/provider-cloudipam/internal/clients/cloudipam/fakeipam"
+	"github.com/Nevana/provider-cloudipam/internal/controller/mr/mrtest"
 )
 
 func TestHyperscaler(t *testing.T) {

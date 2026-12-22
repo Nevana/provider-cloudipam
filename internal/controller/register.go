@@ -1,5 +1,5 @@
 /*
-Copyright 2026 The provider-cloud-ipam Authors.
+Copyright 2026 The provider-cloudipam Authors.
 
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
@@ -20,12 +20,12 @@ package controller
 import (
 	ctrl "sigs.k8s.io/controller-runtime"
 
-	"github.com/Nevana/provider-cloud-ipam/internal/controller/admin"
-	"github.com/Nevana/provider-cloud-ipam/internal/controller/catalog"
-	"github.com/Nevana/provider-cloud-ipam/internal/controller/config"
-	"github.com/Nevana/provider-cloud-ipam/internal/controller/iam"
-	"github.com/Nevana/provider-cloud-ipam/internal/controller/ipam"
-	"github.com/Nevana/provider-cloud-ipam/internal/controller/mr"
+	"github.com/Nevana/provider-cloudipam/internal/controller/admin"
+	"github.com/Nevana/provider-cloudipam/internal/controller/catalog"
+	"github.com/Nevana/provider-cloudipam/internal/controller/config"
+	"github.com/Nevana/provider-cloudipam/internal/controller/iam"
+	"github.com/Nevana/provider-cloudipam/internal/controller/ipam"
+	"github.com/Nevana/provider-cloudipam/internal/controller/mr"
 )
 
 // SetupGated adds all controllers to the manager. The managed resource

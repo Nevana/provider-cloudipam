@@ -1,14 +1,14 @@
 # Contributing
 
 Thank you for helping to improve the Crossplane provider for cloud-ipam. Please
-[open an issue](https://github.com/Nevana/provider-cloud-ipam/issues/new/choose): it is the way to report a bug,
+[open an issue](https://github.com/Nevana/provider-cloudipam/issues/new/choose): it is the way to report a bug,
 suggest a feature or ask a question.
 
 The project does not take pull requests from outside. Only collaborators can open them.
 
 ## A good issue
 
-- Search the [existing issues](https://github.com/Nevana/provider-cloud-ipam/issues) first.
+- Search the [existing issues](https://github.com/Nevana/provider-cloudipam/issues) first.
 - One topic per issue. The forms ask for what is needed.
 - For a bug: the versions, the steps, what you expected and what you got.
 - For a feature: the problem you have, not only the solution you have in mind.

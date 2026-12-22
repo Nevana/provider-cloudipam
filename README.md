@@ -1,12 +1,12 @@
-# provider-cloud-ipam
+# provider-cloudipam
 
-[![ci](https://github.com/Nevana/provider-cloud-ipam/actions/workflows/ci.yml/badge.svg)](https://github.com/Nevana/provider-cloud-ipam/actions/workflows/ci.yml)
-[![license](https://img.shields.io/github/license/Nevana/provider-cloud-ipam)](LICENSE)
+[![ci](https://github.com/Nevana/provider-cloudipam/actions/workflows/ci.yml/badge.svg)](https://github.com/Nevana/provider-cloudipam/actions/workflows/ci.yml)
+[![license](https://img.shields.io/github/license/Nevana/provider-cloudipam)](LICENSE)
 
 A [Crossplane](https://crossplane.io) provider for [cloud-ipam](https://cloudipam.dev) ([source](https://github.com/Nevana/cloudIPAM)). It manages
 the address hierarchy (orgs, blocks, stages, subnetworks, secondary ranges), the catalogs and IAM objects as
 Kubernetes resources, and lets the server pick free ranges. It is the Crossplane counterpart of
-[terraform-provider-cloud-ipam](https://github.com/Nevana/terraform-provider-cloud-ipam) and covers the same objects.
+[terraform-provider-cloudipam](https://github.com/Nevana/terraform-provider-cloudipam) and covers the same objects.
 
 ```yaml
 apiVersion: ipam.cloudipam.dev/v1alpha1
@@ -40,17 +40,17 @@ The provider needs Crossplane v2. Its managed resources are namespaced.
 apiVersion: pkg.crossplane.io/v1
 kind: Provider
 metadata:
-  name: provider-cloud-ipam
+  name: provider-cloudipam
 spec:
-  package: ghcr.io/nevana/provider-cloud-ipam:v0.1.0
+  package: ghcr.io/nevana/provider-cloudipam:v0.1.0
 ```
 
 The package is private while the repository is: give the cluster a pull secret with `spec.packagePullSecrets`.
 Releases are signed with cosign (keyless, GitHub Actions OIDC):
 
 ```sh
-cosign verify ghcr.io/nevana/provider-cloud-ipam:v0.1.0 \
-  --certificate-identity-regexp 'https://github.com/Nevana/provider-cloud-ipam/.github/workflows/release.yml@.*' \
+cosign verify ghcr.io/nevana/provider-cloudipam:v0.1.0 \
+  --certificate-identity-regexp 'https://github.com/Nevana/provider-cloudipam/.github/workflows/release.yml@.*' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 

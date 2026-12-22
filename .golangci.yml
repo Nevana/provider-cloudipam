@@ -51,4 +51,4 @@ formatters:
     - goimports
   settings:
     goimports:
-      local-prefixes: [github.com/Nevana/provider-cloud-ipam]
+      local-prefixes: [github.com/Nevana/provider-cloudipam]

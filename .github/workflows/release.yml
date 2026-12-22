@@ -16,8 +16,8 @@ jobs:
   release:
     runs-on: ubuntu-latest
     env:
-      PACKAGE: ghcr.io/nevana/provider-cloud-ipam
-      IMAGE: ghcr.io/nevana/provider-cloud-ipam-controller
+      PACKAGE: ghcr.io/nevana/provider-cloudipam
+      IMAGE: ghcr.io/nevana/provider-cloudipam-controller
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
@@ -37,8 +37,8 @@ jobs:
           for platform in linux/amd64 linux/arm64; do
             arch="${platform#linux/}"
             make xpkg VERSION="$version" PLATFORM="$platform" IMAGE="$IMAGE-$arch"
-            mv "_output/provider-cloud-ipam-$version.xpkg" "_output/provider-cloud-ipam-$version-$arch.xpkg"
-            pkgs+=("_output/provider-cloud-ipam-$version-$arch.xpkg")
+            mv "_output/provider-cloudipam-$version.xpkg" "_output/provider-cloudipam-$version-$arch.xpkg"
+            pkgs+=("_output/provider-cloudipam-$version-$arch.xpkg")
           done
           .work/bin/crossplane xpkg push -f "$(IFS=,; echo "${pkgs[*]}")" "$PACKAGE:$version"
           digest=$(docker buildx imagetools inspect "$PACKAGE:$version" --format '{{json .Manifest.Digest}}' | tr -d '"')
@@ -49,4 +49,4 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh api "repos/$GITHUB_REPOSITORY/releases" -f tag_name="$GITHUB_REF_NAME" -f name="$GITHUB_REF_NAME" \
-            -F generate_release_notes=true -f body="Install: \`xpkg: ghcr.io/nevana/provider-cloud-ipam:$GITHUB_REF_NAME\`. See CHANGELOG.md."
+            -F generate_release_notes=true -f body="Install: \`xpkg: ghcr.io/nevana/provider-cloudipam:$GITHUB_REF_NAME\`. See CHANGELOG.md."
