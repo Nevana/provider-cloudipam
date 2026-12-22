@@ -12,8 +12,7 @@ This guide installs the provider, connects it to cloudipam and allocates a subne
 ## Install the provider
 
 There is no release yet. [Build the package from source](#build-the-package-from-source) first and use its address below.
-The first release will be published as `ghcr.io/nevana/provider-cloudipam`, and on the Upbound Marketplace as
-`xpkg.upbound.io/nevana/provider-cloudipam`.
+The first release will be published as `ghcr.io/nevana/provider-cloudipam`.
 
 ```yaml
 apiVersion: pkg.crossplane.io/v1

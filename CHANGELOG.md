@@ -18,5 +18,5 @@ FEATURES:
 * Service account tokens are published to connection Secrets and recreated when they expire or are revoked.
 * Management policies (observe only replaces the Terraform data sources), safe-start, change logs, metrics.
 * CEL validation of required, exclusive and immutable fields; CRD and example validation in CI.
-* Signed multi-platform packages on ghcr.io, also published to the Upbound Marketplace.
+* Signed multi-platform packages on ghcr.io.
 * The runtime image carries the license texts of the third-party code compiled into it, in `/licenses`.
