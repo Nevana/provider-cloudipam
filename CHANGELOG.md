@@ -19,3 +19,4 @@ FEATURES:
 * Management policies (observe only replaces the Terraform data sources), safe-start, change logs, metrics.
 * CEL validation of required, exclusive and immutable fields; CRD and example validation in CI.
 * Signed multi-platform packages on ghcr.io.
+* The runtime image carries the license texts of the third-party code compiled into it, in `/licenses`.
