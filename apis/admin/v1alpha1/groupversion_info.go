@@ -14,7 +14,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-// Package v1alpha1 contains the global settings of cloud-ipam.
+// Package v1alpha1 contains the global settings of cloudipam.
 // +kubebuilder:object:generate=true
 // +groupName=admin.cloudipam.dev
 // +versionName=v1alpha1

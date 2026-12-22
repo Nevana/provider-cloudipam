@@ -21,7 +21,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
-// ProviderCredentials point at the cloud-ipam API token (ipam_t_…).
+// ProviderCredentials point at the cloudipam API token (ipam_t_…).
 type ProviderCredentials struct {
 	// Source of the API token. A namespaced ProviderConfig may only use
 	// Secret, so tenants cannot read the provider pod's environment or files.
@@ -47,9 +47,9 @@ type TLSConfig struct {
 	InsecureSkipVerify bool `json:"insecureSkipVerify,omitempty"`
 }
 
-// ProviderConfigSpec configures the connection to one cloud-ipam server.
+// ProviderConfigSpec configures the connection to one cloudipam server.
 type ProviderConfigSpec struct {
-	// URL is the base URL of cloud-ipam, for example https://ipam.example.com.
+	// URL is the base URL of cloudipam, for example https://ipam.example.com.
 	// +kubebuilder:validation:Pattern=`^https?://[^/]+`
 	// +kubebuilder:validation:MaxLength=2048
 	URL string `json:"url"`
@@ -88,7 +88,7 @@ type ProviderConfigStatus struct {
 // +kubebuilder:resource:scope=Namespaced,categories={crossplane,provider,cloudipam}
 
 // A ProviderConfig configures how managed resources in its namespace connect
-// to cloud-ipam. Its token Secret must be in the same namespace.
+// to cloudipam. Its token Secret must be in the same namespace.
 type ProviderConfig struct {
 	metav1.TypeMeta   `json:",inline"`
 	metav1.ObjectMeta `json:"metadata,omitempty"`
@@ -116,7 +116,7 @@ type ProviderConfigList struct {
 // +kubebuilder:resource:scope=Cluster,categories={crossplane,provider,cloudipam}
 
 // A ClusterProviderConfig configures how managed resources in any namespace
-// connect to cloud-ipam. Managed resources use the one named "default"
+// connect to cloudipam. Managed resources use the one named "default"
 // unless they set spec.providerConfigRef.
 type ClusterProviderConfig struct {
 	metav1.TypeMeta   `json:",inline"`

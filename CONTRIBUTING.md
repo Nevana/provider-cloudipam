@@ -1,6 +1,6 @@
 # Contributing
 
-Thank you for helping to improve the Crossplane provider for cloud-ipam. Please
+Thank you for helping to improve the Crossplane provider for cloudipam. Please
 [open an issue](https://github.com/Nevana/provider-cloudipam/issues/new/choose): it is the way to report a bug,
 suggest a feature or ask a question.
 
@@ -28,13 +28,13 @@ You need Go (see `go.mod`; `make` downloads that version), and Docker for `make 
 
 ```sh
 make check      # lint, govulncheck, tests, generated files up to date
-make e2e        # the provider against envtest and a real cloud-ipam (CLOUD_IPAM_URL, CLOUD_IPAM_TOKEN)
+make e2e        # the provider against envtest and a real cloudipam (CLOUD_IPAM_URL, CLOUD_IPAM_TOKEN)
 ```
 
 `make test` downloads a Kubernetes API server (envtest) and checks the CRDs' validation rules and every
 manifest in `examples/` against it. Controller tests run against the in-memory server in
 `internal/clients/cloudipam/fakeipam`. Behaviour that depends on the real server also needs a step in
-`test/e2e`; CI runs it for every pull request and nightly against the newest cloud-ipam release.
+`test/e2e`; CI runs it for every pull request and nightly against the newest cloudipam release.
 
 ## Layout
 

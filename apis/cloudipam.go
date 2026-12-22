@@ -14,7 +14,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-// Package apis contains the Kubernetes API of the cloud-ipam provider.
+// Package apis contains the Kubernetes API of the cloudipam provider.
 package apis
 
 import (

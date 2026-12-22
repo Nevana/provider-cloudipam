@@ -34,7 +34,7 @@ spec:
       openAPIV3Schema:
         description: |-
           A ClusterProviderConfig configures how managed resources in any namespace
-          connect to cloud-ipam. Managed resources use the one named "default"
+          connect to cloudipam. Managed resources use the one named "default"
           unless they set spec.providerConfigRef.
         properties:
           apiVersion:
@@ -55,7 +55,7 @@ spec:
           metadata:
             type: object
           spec:
-            description: ProviderConfigSpec configures the connection to one cloud-ipam
+            description: ProviderConfigSpec configures the connection to one cloudipam
               server.
             properties:
               credentials:
@@ -161,7 +161,7 @@ spec:
                   rule: '!(has(self.caCertSecretRef) && has(self.insecureSkipVerify)
                     && self.insecureSkipVerify)'
               url:
-                description: URL is the base URL of cloud-ipam, for example https://ipam.example.com.
+                description: URL is the base URL of cloudipam, for example https://ipam.example.com.
                 maxLength: 2048
                 pattern: ^https?://[^/]+
                 type: string
