@@ -50,6 +50,10 @@ jobs:
         run: |
           prerelease=false
           [[ $GITHUB_REF_NAME == *-* ]] && prerelease=true # 0.1.0-alpha.1 is not the latest release
+          notes=".github/release-notes/$GITHUB_REF_NAME.md"
+          generate=false
+          if [[ ! -f $notes ]]; then # list the pull requests instead
+            notes=/dev/null generate=true
+          fi
           gh api "repos/$GITHUB_REPOSITORY/releases" -f tag_name="$GITHUB_REF_NAME" -f name="$GITHUB_REF_NAME" \
-            -F prerelease="$prerelease" \
-            -F generate_release_notes=true -f body="Install: \`xpkg: ghcr.io/nevana/provider-cloudipam:$GITHUB_REF_NAME\`. See CHANGELOG.md."
+            -F prerelease="$prerelease" -F generate_release_notes="$generate" -F body=@"$notes"

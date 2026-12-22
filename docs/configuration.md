@@ -39,7 +39,7 @@ Secrets or the provider's environment. Select it with `spec.providerConfigRef: {
 
 ## Server check
 
-The provider checks the URL, the token and the server version (at least 0.1.0) when it first uses a config and every
+The provider checks the URL, the token and the server version (at least 0.1.0-alpha.1) when it first uses a config and every
 10 minutes (`--server-check-interval`); a failure shows on the managed resources' `Synced` condition.
 
 ## Permissions of the token
