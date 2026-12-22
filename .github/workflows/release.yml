@@ -44,6 +44,25 @@ jobs:
           digest=$(docker buildx imagetools inspect "$PACKAGE:$version" --format '{{json .Manifest.Digest}}' | tr -d '"')
           cosign sign --yes "$PACKAGE@$digest"
           echo "Pushed and signed $PACKAGE:$version ($digest)" >> "$GITHUB_STEP_SUMMARY"
+      # The same package files in the Upbound Marketplace. Needs a robot that may write to the
+      # repository nevana/provider-cloudipam; without its secrets the step is skipped.
+      - name: Push to the Upbound Marketplace
+        env:
+          PACKAGE: xpkg.upbound.io/nevana/provider-cloudipam
+          ROBOT_ID: ${{ secrets.UPBOUND_ROBOT_ACCESS_ID }}
+          ROBOT_TOKEN: ${{ secrets.UPBOUND_ROBOT_TOKEN }}
+        run: |
+          set -euo pipefail
+          version="$GITHUB_REF_NAME"
+          if [ -z "$ROBOT_ID" ] || [ -z "$ROBOT_TOKEN" ]; then
+            echo "::warning::No Upbound robot secrets, $version is only on ghcr.io"
+            exit 0
+          fi
+          echo "$ROBOT_TOKEN" | docker login xpkg.upbound.io -u "$ROBOT_ID" --password-stdin
+          .work/bin/crossplane xpkg push \
+            -f "_output/provider-cloudipam-$version-amd64.xpkg,_output/provider-cloudipam-$version-arm64.xpkg" \
+            "$PACKAGE:$version"
+          echo "Pushed $PACKAGE:$version" >> "$GITHUB_STEP_SUMMARY"
       - name: GitHub release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
