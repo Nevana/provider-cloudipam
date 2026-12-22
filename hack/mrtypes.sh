@@ -24,4 +24,4 @@ REQ="name" $gen $d ServiceAccount "a principal for automation that cannot sign i
 REQ="serviceAccountId+ name" $gen $d ServiceAccountToken "an API token of a service account. The secret is published to the connection Secret under the key token."
 REQ="kind displayName clientId clientSecretEnv" $gen $d IdentityProvider "a sign-in provider (Google, Entra ID or generic OIDC). Its external name is the provider id and defaults to metadata.name."
 
-$gen apis/admin/v1alpha1 Settings "the global settings of cloud-ipam, a single object per server. Deleting it leaves the server values as they are."
+$gen apis/admin/v1alpha1 Settings "the global settings of cloudipam, a single object per server. Deleting it leaves the server values as they are."

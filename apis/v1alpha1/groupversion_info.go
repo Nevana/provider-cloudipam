@@ -14,7 +14,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-// Package v1alpha1 contains the ProviderConfig types of the cloud-ipam provider.
+// Package v1alpha1 contains the ProviderConfig types of the cloudipam provider.
 // +kubebuilder:object:generate=true
 // +groupName=cloudipam.dev
 // +versionName=v1alpha1

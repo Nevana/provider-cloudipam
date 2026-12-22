@@ -3,7 +3,7 @@
 apiVersion: admin.cloudipam.dev/v1alpha1
 kind: Settings
 metadata:
-  name: cloud-ipam
+  name: cloudipam
   namespace: platform
 spec:
   forProvider:

@@ -62,7 +62,7 @@ spec:
                   IdentityProviderParameters are the configurable fields of an
                   IdentityProvider. The provider id (a slug) is the external name, which
                   defaults to metadata.name. The client secret is never sent: clientSecretEnv
-                  names an environment variable on the cloud-ipam server.
+                  names an environment variable on the cloudipam server.
                 properties:
                   allowedDomains:
                     description: AllowedDomains are the e-mail domains that may sign

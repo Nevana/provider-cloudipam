@@ -3,7 +3,7 @@
 apiVersion: v1
 kind: Secret
 metadata:
-  name: cloud-ipam-token
+  name: cloudipam-token
   namespace: team-a
 type: Opaque
 stringData:
@@ -12,7 +12,7 @@ stringData:
 apiVersion: v1
 kind: Secret
 metadata:
-  name: cloud-ipam-ca
+  name: cloudipam-ca
   namespace: team-a
 type: Opaque
 stringData:
@@ -32,12 +32,12 @@ spec:
     source: Secret
     secretRef:
       namespace: team-a
-      name: cloud-ipam-token
+      name: cloudipam-token
       key: token
   tls:
     caCertSecretRef:
       namespace: team-a
-      name: cloud-ipam-ca
+      name: cloudipam-ca
       key: ca.crt
   requestTimeout: 30s
   maxRetries: 2

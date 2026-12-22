@@ -1,9 +1,9 @@
 # The API token, created for example with:
-#   kubectl -n crossplane-system create secret generic cloud-ipam-token --from-literal=token=ipam_t_...
+#   kubectl -n crossplane-system create secret generic cloudipam-token --from-literal=token=ipam_t_...
 apiVersion: v1
 kind: Secret
 metadata:
-  name: cloud-ipam-token
+  name: cloudipam-token
   namespace: crossplane-system
 type: Opaque
 stringData:
@@ -21,5 +21,5 @@ spec:
     source: Secret
     secretRef:
       namespace: crossplane-system
-      name: cloud-ipam-token
+      name: cloudipam-token
       key: token
