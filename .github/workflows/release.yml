@@ -25,7 +25,7 @@ jobs:
           go-version-file: go.mod
       - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-      - uses: sigstore/cosign-installer@398d4b0eeef1380460a10c8013a76f728fb906ac # v3.10.1
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
       - name: Build and push
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -50,6 +50,10 @@ jobs:
         run: |
           prerelease=false
           [[ $GITHUB_REF_NAME == *-* ]] && prerelease=true # 0.1.0-alpha.1 is not the latest release
+          notes=".github/release-notes/$GITHUB_REF_NAME.md"
+          generate=false
+          if [[ ! -f $notes ]]; then # list the pull requests instead
+            notes=/dev/null generate=true
+          fi
           gh api "repos/$GITHUB_REPOSITORY/releases" -f tag_name="$GITHUB_REF_NAME" -f name="$GITHUB_REF_NAME" \
-            -F prerelease="$prerelease" \
-            -F generate_release_notes=true -f body="Install: \`xpkg: ghcr.io/nevana/provider-cloudipam:$GITHUB_REF_NAME\`. See CHANGELOG.md."
+            -F prerelease="$prerelease" -F generate_release_notes="$generate" -F body=@"$notes"

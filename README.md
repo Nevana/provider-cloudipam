@@ -55,8 +55,7 @@ spec:
 ## Install
 
 > [!NOTE]
-> There is no release yet, so the package below does not exist. [Build it from
-> source](docs/quickstart.md#build-the-package-from-source) for now.
+> The current release, `0.1.0-alpha.1`, is an alpha: anything may still change before 0.1.0.
 
 The provider needs Crossplane v2. Install it with the Crossplane CLI:
 

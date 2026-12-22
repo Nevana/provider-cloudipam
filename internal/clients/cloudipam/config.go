@@ -112,7 +112,7 @@ func transport(caPEM []byte, insecure bool) (http.RoundTripper, error) {
 	return tr, nil
 }
 
-// MinServerVersion is the oldest cloud-ipam with the API this provider uses.
+// MinServerVersion is the oldest cloudipam with the API this provider uses.
 var MinServerVersion = [3]int{0, 1, 0}
 
 var versionRE = regexp.MustCompile(`^v?(\d+)\.(\d+)\.(\d+)`)
@@ -146,13 +146,13 @@ func CheckServer(ctx context.Context, c *Client) error {
 		Version string `json:"version"`
 	}
 	if err := c.Do(ctx, http.MethodGet, "/healthz", nil, 0, &health); err != nil {
-		return fmt.Errorf("cannot reach cloud-ipam at %s: %w", c.url, err)
+		return fmt.Errorf("cannot reach cloudipam at %s: %w", c.url, err)
 	}
 	if err := c.Do(ctx, http.MethodGet, "/v1/auth/me", nil, 0, nil); err != nil {
-		return fmt.Errorf("cloud-ipam rejected the token: %w", err)
+		return fmt.Errorf("cloudipam rejected the token: %w", err)
 	}
 	if v, ok := ParseVersion(health.Version); ok && older(v, MinServerVersion) {
-		return fmt.Errorf("cloud-ipam %s is older than %d.%d.%d, the minimum this provider needs", health.Version,
+		return fmt.Errorf("cloudipam %s is older than %d.%d.%d, the minimum this provider needs", health.Version,
 			MinServerVersion[0], MinServerVersion[1], MinServerVersion[2])
 	}
 	return nil

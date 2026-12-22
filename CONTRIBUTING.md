@@ -28,7 +28,7 @@ You need Go (see `go.mod`; `make` downloads that version), and Docker for `make 
 
 ```sh
 make check      # lint, govulncheck, tests, generated files up to date
-make e2e        # the provider against envtest and a real cloudipam (CLOUD_IPAM_URL, CLOUD_IPAM_TOKEN)
+make e2e        # the provider against envtest and a real cloudipam (CLOUDIPAM_URL, CLOUDIPAM_TOKEN)
 ```
 
 `make test` downloads a Kubernetes API server (envtest) and checks the CRDs' validation rules and every

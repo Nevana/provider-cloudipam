@@ -7,5 +7,5 @@
 - Conventional Commits; one logical change per commit. Mark breaking changes with `!`.
 - After changing `apis/` run `make generate` and commit the generated files.
 - Run `make check` before pushing; run `make e2e` when a change touches API
-  behaviour and a cloud-ipam is available. If a suite cannot run, say so; never
+  behaviour and a cloudipam is available. If a suite cannot run, say so; never
   claim it passed.

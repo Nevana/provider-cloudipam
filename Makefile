@@ -35,7 +35,7 @@ build: ## Build the provider binary into bin/
 test: ## Unit tests, plus CRD validation against a real API server (envtest)
 	KUBEBUILDER_ASSETS="$(ENVTEST_ASSETS)" go test ./... -count=1 -race -coverprofile=cover.out
 
-e2e: ## The provider against envtest and a real cloud-ipam; needs CLOUD_IPAM_URL and CLOUD_IPAM_TOKEN of a disposable server
+e2e: ## The provider against envtest and a real cloudipam; needs CLOUDIPAM_URL and CLOUDIPAM_TOKEN of a disposable server
 	KUBEBUILDER_ASSETS="$(ENVTEST_ASSETS)" go test -tags e2e ./test/e2e/ -count=1 -v -timeout 15m
 
 lint: ## golangci-lint
@@ -48,7 +48,7 @@ check-diff: generate ## Fail when generated files are out of date
 	go mod tidy
 	git diff --exit-code -- . ':!cover.out' || { echo "run make generate and go mod tidy, then commit the result"; exit 1; }
 
-check: lint vuln test check-diff ## Everything that needs no cloud-ipam
+check: lint vuln test check-diff ## Everything that needs no cloudipam
 	go vet ./... && go vet -tags e2e ./test/...
 
 image: ## Build the runtime image for one platform into the local Docker daemon (PLATFORM=linux/amd64)

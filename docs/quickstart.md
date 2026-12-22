@@ -5,14 +5,13 @@ This guide installs the provider, connects it to cloudipam and allocates a subne
 ## Prerequisites
 
 - A Kubernetes cluster with [Crossplane v2](https://docs.crossplane.io/latest/get-started/install/).
-- A running cloudipam 0.1.0 or newer that the cluster can reach.
+- A running cloudipam 0.1.0-alpha.1 or newer that the cluster can reach.
 - An API token, best of a service account (**Admin → Service accounts** in the web UI). To create an org, as this guide
   does, it needs `roles/ipam.owner` at the root.
 
 ## Install the provider
 
-There is no release yet. [Build the package from source](#build-the-package-from-source) first and use its address below.
-The first release will be published as `ghcr.io/nevana/provider-cloudipam`.
+The current release is an alpha: anything may still change before 0.1.0.
 
 ```yaml
 apiVersion: pkg.crossplane.io/v1
@@ -81,7 +80,7 @@ To clean up, run `kubectl -n team-a delete` on the objects, the subnetwork first
 
 ## Verify a release
 
-Release packages will be signed with cosign (keyless, GitHub Actions OIDC):
+Release packages are signed with cosign (keyless, GitHub Actions OIDC):
 
 ```sh
 cosign verify ghcr.io/nevana/provider-cloudipam:0.1.0-alpha.1 \

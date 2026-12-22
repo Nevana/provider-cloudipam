@@ -14,7 +14,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-// The provider binary: a controller manager that reconciles cloud-ipam
+// The provider binary: a controller manager that reconciles cloudipam
 // managed resources.
 package main
 
@@ -59,7 +59,7 @@ import (
 
 func main() {
 	var (
-		app            = kingpin.New(filepath.Base(os.Args[0]), "Crossplane provider for cloud-ipam.").DefaultEnvars()
+		app            = kingpin.New(filepath.Base(os.Args[0]), "Crossplane provider for cloudipam.").DefaultEnvars()
 		debug          = app.Flag("debug", "Run with debug logging.").Short('d').Bool()
 		leaderElection = app.Flag("leader-election", "Use leader election for the controller manager.").Short('l').Default("false").Envar("LEADER_ELECTION").Bool()
 
@@ -67,7 +67,7 @@ func main() {
 		pollInterval            = app.Flag("poll", "How often individual resources are checked for drift from the desired state.").Default("1m").Duration()
 		pollStateMetricInterval = app.Flag("poll-state-metric", "State metric recording interval.").Default("5s").Duration()
 		maxReconcileRate        = app.Flag("max-reconcile-rate", "The global maximum rate per second at which resources may be checked for drift from the desired state.").Default("10").Int()
-		serverCheckInterval     = app.Flag("server-check-interval", "How often the URL, token and version of each configured cloud-ipam server are checked again.").Default("10m").Duration()
+		serverCheckInterval     = app.Flag("server-check-interval", "How often the URL, token and version of each configured cloudipam server are checked again.").Default("10m").Duration()
 
 		enableManagementPolicies = app.Flag("enable-management-policies", "Enable support for management policies.").Default("true").Envar("ENABLE_MANAGEMENT_POLICIES").Bool()
 		enableChangeLogs         = app.Flag("enable-changelogs", "Enable support for capturing change logs during reconciliation.").Default("false").Envar("ENABLE_CHANGE_LOGS").Bool()
@@ -96,7 +96,7 @@ func main() {
 
 	scheme := runtime.NewScheme()
 	kingpin.FatalIfError(clientgoscheme.AddToScheme(scheme), "Cannot add client-go APIs to scheme")
-	kingpin.FatalIfError(apis.AddToScheme(scheme), "Cannot add cloud-ipam APIs to scheme")
+	kingpin.FatalIfError(apis.AddToScheme(scheme), "Cannot add cloudipam APIs to scheme")
 	kingpin.FatalIfError(apiextensionsv1.AddToScheme(scheme), "Cannot add CustomResourceDefinition to scheme")
 
 	mgr, err := ctrl.NewManager(ratelimiter.LimitRESTConfig(cfg, *maxReconcileRate), ctrl.Options{
@@ -154,8 +154,8 @@ func main() {
 			managed.WithProviderVersion(fmt.Sprintf("provider-cloudipam:%s", version.Version)))}
 	}
 
-	mo := mr.Options{Options: o, Clients: cloudipam.NewCache(log.WithValues("component", "cloud-ipam-client"), *serverCheckInterval)}
+	mo := mr.Options{Options: o, Clients: cloudipam.NewCache(log.WithValues("component", "cloudipam-client"), *serverCheckInterval)}
 	kingpin.FatalIfError(customresourcesgate.Setup(mgr, o), "Cannot set up the CRD gate controller")
-	kingpin.FatalIfError(ipamcontroller.SetupGated(mgr, mo), "Cannot set up cloud-ipam controllers")
+	kingpin.FatalIfError(ipamcontroller.SetupGated(mgr, mo), "Cannot set up cloudipam controllers")
 	kingpin.FatalIfError(mgr.Start(ctrl.SetupSignalHandler()), "Cannot start controller manager")
 }

@@ -14,7 +14,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-// Package fakeipam is a small in-memory cloud-ipam for tests. It implements
+// Package fakeipam is a small in-memory cloudipam for tests. It implements
 // the endpoints the provider uses with the server's rules that matter to it:
 // If-Match revisions, unique names among siblings, deletion protection and
 // recursive delete, prefix_length allocation, paging and the token secret

@@ -142,7 +142,7 @@ func (c *Connector[T]) Connect(ctx context.Context, mg T) (managed.TypedExternal
 	}
 	api, err := c.Clients.Get(ctx, cfg)
 	if err != nil {
-		return nil, errors.Wrap(err, "cannot connect to cloud-ipam")
+		return nil, errors.Wrap(err, "cannot connect to cloudipam")
 	}
 	return c.External(api), nil
 }
