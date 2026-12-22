@@ -1,7 +1,26 @@
 # Contributing
 
-Planned work lives in [GitHub issues](https://github.com/Nevana/provider-cloud-ipam/issues); pick one or open a
-new one first for anything bigger than a fix.
+Thank you for helping to improve the Crossplane provider for cloud-ipam. Please
+[open an issue](https://github.com/Nevana/provider-cloud-ipam/issues/new/choose): it is the way to report a bug,
+suggest a feature or ask a question.
+
+The project does not take pull requests from outside. Only collaborators can open them.
+
+## A good issue
+
+- Search the [existing issues](https://github.com/Nevana/provider-cloud-ipam/issues) first.
+- One topic per issue. The forms ask for what is needed.
+- For a bug: the versions, the steps, what you expected and what you got.
+- For a feature: the problem you have, not only the solution you have in mind.
+- Remove secrets, tokens and internal hostnames from logs and manifests.
+
+Report vulnerabilities as described in [SECURITY.md](SECURITY.md), not in a public issue. Everyone taking part
+follows the [Code of Conduct](CODE_OF_CONDUCT.md).
+
+## Your own changes
+
+The [Apache License 2.0](LICENSE) lets you change the provider and publish your own version under its terms. The
+sections below show how to build and test it.
 
 ## Set up
 
@@ -40,12 +59,11 @@ Field rules: camelCase JSON names; optional fields are pointers (unset means "no
 carry `self == oldSelf` CEL rules; required fields go into `REQ` in `hack/mrtypes.sh` so observe-only
 resources do not need them; secrets never go into `spec` or `status`.
 
-## Pull requests
+## For collaborators
 
+- Pick or open an issue. Planned work lives there.
 - One logical change per pull request and per commit; use
   [Conventional Commits](https://www.conventionalcommits.org/) for commits and the pull request title (`feat:`,
   `fix:`, `docs:`, `test:`, `ci:`, `build:`; `!` marks a breaking change).
 - Add a `CHANGELOG.md` entry.
 - Run `make check` before pushing.
-
-By contributing you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
