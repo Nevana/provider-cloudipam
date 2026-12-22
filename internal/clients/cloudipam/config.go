@@ -113,7 +113,7 @@ func transport(caPEM []byte, insecure bool) (http.RoundTripper, error) {
 }
 
 // MinServerVersion is the oldest cloudipam with the API this provider uses.
-var MinServerVersion = [3]int{0, 1, 0}
+var MinServerVersion = [3]int{0, 0, 1}
 
 var versionRE = regexp.MustCompile(`^v?(\d+)\.(\d+)\.(\d+)`)
 
