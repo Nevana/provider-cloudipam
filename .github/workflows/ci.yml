@@ -5,7 +5,7 @@ on:
     branches: [main]
   pull_request:
   schedule:
-    - cron: "41 3 * * *" # e2e against the newest cloud-ipam release, to catch API drift
+    - cron: "41 3 * * *" # e2e against the newest cloudipam release, to catch API drift
   workflow_dispatch:
 
 permissions:
@@ -58,15 +58,14 @@ jobs:
       - run: make vuln
 
   e2e:
-    # The provider binary against envtest and a real cloud-ipam. Pull requests use the pinned
-    # server version; the nightly run the newest release. The cloud-ipam image is private: the
-    # package must grant this repository read access.
+    # The provider binary against envtest and a real cloudipam. Pull requests use the pinned
+    # server version; the nightly run the newest release.
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: read
     env:
-      IPAM_PINNED: "0.1.0-rc.1"
+      IPAM_PINNED: "0.1.0-alpha.1"
       IPAM_PORT: "18080"
     services:
       db:
@@ -83,29 +82,26 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
           go-version-file: go.mod
-      - name: Start cloud-ipam
+      - name: Start cloudipam
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           tag="$IPAM_PINNED"
           if [ "$GITHUB_EVENT_NAME" = schedule ]; then
-            reg=$(curl -fsS -u "$GITHUB_ACTOR:$GH_TOKEN" "https://ghcr.io/token?scope=repository:nevana/cloud-ipam:pull" | jq -r .token)
-            tag=$(curl -fsS -H "Authorization: Bearer $reg" https://ghcr.io/v2/nevana/cloud-ipam/tags/list \
+            reg=$(curl -fsS -u "$GITHUB_ACTOR:$GH_TOKEN" "https://ghcr.io/token?scope=repository:nevana/cloudipam:pull" | jq -r .token)
+            tag=$(curl -fsS -H "Authorization: Bearer $reg" https://ghcr.io/v2/nevana/cloudipam/tags/list \
               | jq -r '.tags[]' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+' | grep -v dev | sort -V | tail -1)
           fi
-          echo "cloud-ipam $tag" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "cloudipam $tag" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          if ! docker pull -q "ghcr.io/nevana/cloud-ipam:$tag"; then
-            echo "::error::Cannot pull ghcr.io/nevana/cloud-ipam:$tag. Grant this repository read access: package cloud-ipam → Package settings → Manage Actions access → add provider-cloudipam (Read)."
-            exit 1
-          fi
+          docker pull -q "ghcr.io/nevana/cloudipam:$tag"
           docker run -d --name ipam --network host \
             -e IPAM_DATABASE_URL='postgres://ipam:ipam@127.0.0.1:5432/ipam?sslmode=disable' \
             -e IPAM_LISTEN_ADDR=":$IPAM_PORT" -e IPAM_RATE_LIMIT=off \
             -e IPAM_BOOTSTRAP_ADMIN_EMAIL=admin@example.com \
             -e IPAM_BOOTSTRAP_ADMIN_PASSWORD=acceptance-test-password \
-            "ghcr.io/nevana/cloud-ipam:$tag"
+            "ghcr.io/nevana/cloudipam:$tag"
           for _ in $(seq 60); do curl -fsS "http://127.0.0.1:$IPAM_PORT/healthz" >/dev/null 2>&1 && break; sleep 2; done
           curl -fsS "http://127.0.0.1:$IPAM_PORT/healthz" >/dev/null || { docker logs ipam; exit 1; }
           curl -fsS -c jar -H 'Content-Type: application/json' \
@@ -114,7 +110,7 @@ jobs:
           token=$(curl -fsS -b jar -H 'Content-Type: application/json' -d '{"name":"e2e"}' \
             "http://127.0.0.1:$IPAM_PORT/v1/iam/tokens" | jq -r .token)
           echo "::add-mask::$token"
-          { echo "CLOUD_IPAM_URL=http://127.0.0.1:$IPAM_PORT"; echo "CLOUD_IPAM_TOKEN=$token"; } >> "$GITHUB_ENV"
+          { echo "CLOUDIPAM_URL=http://127.0.0.1:$IPAM_PORT"; echo "CLOUDIPAM_TOKEN=$token"; } >> "$GITHUB_ENV"
       - run: mkdir -p _output && E2E_LOG_DIR="$PWD/_output" make e2e
       - if: failure()
         run: docker logs ipam 2>&1 | tail -80

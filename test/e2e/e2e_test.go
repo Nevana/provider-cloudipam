@@ -17,9 +17,9 @@ limitations under the License.
 */
 
 // Package e2e runs the provider binary against a real Kubernetes API server
-// (envtest) and a real cloud-ipam, and drives a full hierarchy through
+// (envtest) and a real cloudipam, and drives a full hierarchy through
 // create, update and delete. Run it with `make e2e`; it needs
-// CLOUD_IPAM_URL and CLOUD_IPAM_TOKEN (a super admin token of a disposable
+// CLOUDIPAM_URL and CLOUDIPAM_TOKEN (a super admin token of a disposable
 // server) and KUBEBUILDER_ASSETS.
 package e2e
 
@@ -57,9 +57,9 @@ const ns = "e2e"
 func ptr[T any](v T) *T { return &v }
 
 func TestProvider(t *testing.T) {
-	url, token := os.Getenv("CLOUD_IPAM_URL"), os.Getenv("CLOUD_IPAM_TOKEN")
+	url, token := os.Getenv("CLOUDIPAM_URL"), os.Getenv("CLOUDIPAM_TOKEN")
 	if url == "" || token == "" || os.Getenv("KUBEBUILDER_ASSETS") == "" {
-		t.Skip("set CLOUD_IPAM_URL, CLOUD_IPAM_TOKEN and KUBEBUILDER_ASSETS (make e2e)")
+		t.Skip("set CLOUDIPAM_URL, CLOUDIPAM_TOKEN and KUBEBUILDER_ASSETS (make e2e)")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	defer cancel()

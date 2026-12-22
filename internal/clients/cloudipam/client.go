@@ -14,7 +14,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-// Package cloudipam is a small client for the cloud-ipam REST API.
+// Package cloudipam is a small client for the cloudipam REST API.
 package cloudipam
 
 import (
@@ -34,7 +34,7 @@ import (
 	"github.com/crossplane/crossplane-runtime/v2/pkg/logging"
 )
 
-// Client talks to one cloud-ipam server with one token. It is safe for
+// Client talks to one cloudipam server with one token. It is safe for
 // concurrent use.
 type Client struct {
 	url, token, userAgent string
@@ -65,9 +65,9 @@ func (e *APIError) Error() string {
 		msg = http.StatusText(e.Status)
 	}
 	if e.Code != "" {
-		return fmt.Sprintf("cloud-ipam: %d %s: %s", e.Status, e.Code, msg)
+		return fmt.Sprintf("cloudipam: %d %s: %s", e.Status, e.Code, msg)
 	}
-	return fmt.Sprintf("cloud-ipam: %d: %s", e.Status, msg)
+	return fmt.Sprintf("cloudipam: %d: %s", e.Status, msg)
 }
 
 // IsNotFound reports whether err is a 404.
@@ -92,7 +92,7 @@ func (c *Client) Do(ctx context.Context, method, path string, body any, ifMatch 
 	}
 	for attempt := 1; ; attempt++ {
 		r := c.send(ctx, method, path, payload, ifMatch)
-		c.log.Debug("cloud-ipam request", "method", method, "path", path, "status", r.status, // never the token
+		c.log.Debug("cloudipam request", "method", method, "path", path, "status", r.status, // never the token
 			"durationMs", r.duration.Milliseconds(), "attempt", attempt, "failed", r.err != nil)
 		if attempt >= c.maxAttempts || ctx.Err() != nil || !retryable(method, r) {
 			return r.decode(out)
@@ -179,7 +179,7 @@ func (r result) decode(out any) error {
 		return nil
 	}
 	if err := json.Unmarshal(r.data, out); err != nil {
-		return fmt.Errorf("decode cloud-ipam response: %w", err)
+		return fmt.Errorf("decode cloudipam response: %w", err)
 	}
 	return nil
 }
@@ -236,7 +236,7 @@ func List[T any](ctx context.Context, c *Client, path string, query url.Values) 
 		}
 		q.Set("cursor", *p.NextCursor)
 	}
-	return nil, errors.New("cloud-ipam: too many pages")
+	return nil, errors.New("cloudipam: too many pages")
 }
 
 // Path joins escaped segments: Path("/v1/orgs/%s/blocks", id).

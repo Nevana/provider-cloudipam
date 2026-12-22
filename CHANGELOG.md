@@ -3,11 +3,13 @@
 Notable changes per release. The project follows [Semantic Versioning](https://semver.org/); while the APIs are
 `v1alpha1` a minor release may contain breaking changes, which are listed under **BREAKING CHANGES**.
 
-## Unreleased
+## 0.1.0-alpha.1 (2026-12-22)
+
+First public release, an alpha: anything may still change before 0.1.0.
 
 FEATURES:
 
-* Managed resources for the whole cloud-ipam API covered by the Terraform provider: `Org`, `Block`, `Stage`,
+* Managed resources for the whole cloudipam API covered by the Terraform provider: `Org`, `Block`, `Stage`,
   `Subnetwork`, `SecondaryRange`, `Hyperscaler`, `StageType`, `SubnetType`, `Role`, `Group`, `ServiceAccount`,
   `ServiceAccountToken`, `IdentityProvider` and `Settings`, all namespaced (Crossplane v2).
 * `ProviderConfig` (namespaced, Secret only, own namespace) and `ClusterProviderConfig`, with private CA,

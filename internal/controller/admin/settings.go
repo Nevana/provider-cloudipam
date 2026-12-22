@@ -14,7 +14,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-// Package admin reconciles the global settings of cloud-ipam.
+// Package admin reconciles the global settings of cloudipam.
 package admin
 
 import (
