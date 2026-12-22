@@ -1,5 +1,5 @@
 /*
-Copyright 2026 The provider-cloud-ipam Authors.
+Copyright 2026 The provider-cloudipam Authors.
 
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
@@ -29,8 +29,8 @@ import (
 	clientgoscheme "k8s.io/client-go/kubernetes/scheme"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
-	"github.com/Nevana/provider-cloud-ipam/apis"
-	apisv1alpha1 "github.com/Nevana/provider-cloud-ipam/apis/v1alpha1"
+	"github.com/Nevana/provider-cloudipam/apis"
+	apisv1alpha1 "github.com/Nevana/provider-cloudipam/apis/v1alpha1"
 )
 
 func secret(ns, name, value string) *corev1.Secret {

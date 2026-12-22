@@ -16,7 +16,7 @@ COPY LICENSE ./
 COPY hack/third-party-licenses.sh hack/
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
     CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
-    go build -trimpath -ldflags "-s -w -X github.com/Nevana/provider-cloud-ipam/internal/version.Version=${VERSION}" \
+    go build -trimpath -ldflags "-s -w -X github.com/Nevana/provider-cloudipam/internal/version.Version=${VERSION}" \
     -o /out/provider ./cmd/provider && \
     mkdir -p /out/licenses && cp LICENSE /out/licenses/ && \
     GOOS=$TARGETOS GOARCH=$TARGETARCH hack/third-party-licenses.sh ./cmd/provider >/out/licenses/THIRD_PARTY_LICENSES

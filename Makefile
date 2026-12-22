@@ -1,6 +1,6 @@
-# provider-cloud-ipam. `make help` lists the targets.
+# provider-cloudipam. `make help` lists the targets.
 
-PROJECT        := provider-cloud-ipam
+PROJECT        := provider-cloudipam
 REGISTRY       ?= ghcr.io/nevana
 IMAGE          ?= $(REGISTRY)/$(PROJECT)-controller
 PACKAGE        ?= $(REGISTRY)/$(PROJECT)

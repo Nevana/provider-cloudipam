@@ -1,5 +1,5 @@
 /*
-Copyright 2026 The provider-cloud-ipam Authors.
+Copyright 2026 The provider-cloudipam Authors.
 
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
@@ -54,7 +54,7 @@ type OrgParameters struct {
 
 	// Hyperscaler is the slug of the cloud provider the org allocates for,
 	// for example aws, azure or gcp. It must be enabled on the server.
-	// +crossplane:generate:reference:type=github.com/Nevana/provider-cloud-ipam/apis/catalog/v1alpha1.Hyperscaler
+	// +crossplane:generate:reference:type=github.com/Nevana/provider-cloudipam/apis/catalog/v1alpha1.Hyperscaler
 	// +kubebuilder:validation:Pattern=`^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$`
 	// +optional
 	Hyperscaler *string `json:"hyperscaler,omitempty"`
@@ -184,7 +184,7 @@ type StageParameters struct {
 	Name *string `json:"name,omitempty"`
 
 	// StageType is the slug of the stage type, for example dev or prod.
-	// +crossplane:generate:reference:type=github.com/Nevana/provider-cloud-ipam/apis/catalog/v1alpha1.StageType
+	// +crossplane:generate:reference:type=github.com/Nevana/provider-cloudipam/apis/catalog/v1alpha1.StageType
 	// +kubebuilder:validation:Pattern=`^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$`
 	// +optional
 	StageType *string `json:"stageType,omitempty"`
@@ -268,7 +268,7 @@ type SubnetworkParameters struct {
 	Name *string `json:"name,omitempty"`
 
 	// SubnetType is the slug of the subnet type, for example internal.
-	// +crossplane:generate:reference:type=github.com/Nevana/provider-cloud-ipam/apis/catalog/v1alpha1.SubnetType
+	// +crossplane:generate:reference:type=github.com/Nevana/provider-cloudipam/apis/catalog/v1alpha1.SubnetType
 	// +kubebuilder:validation:Pattern=`^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$`
 	// +optional
 	SubnetType *string `json:"subnetType,omitempty"`

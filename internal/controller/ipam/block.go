@@ -1,5 +1,5 @@
 /*
-Copyright 2026 The provider-cloud-ipam Authors.
+Copyright 2026 The provider-cloudipam Authors.
 
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
@@ -26,9 +26,9 @@ import (
 	xpv2 "github.com/crossplane/crossplane/apis/v2/core/v2"
 	ctrl "sigs.k8s.io/controller-runtime"
 
-	v1alpha1 "github.com/Nevana/provider-cloud-ipam/apis/ipam/v1alpha1"
-	"github.com/Nevana/provider-cloud-ipam/internal/clients/cloudipam"
-	"github.com/Nevana/provider-cloud-ipam/internal/controller/mr"
+	v1alpha1 "github.com/Nevana/provider-cloudipam/apis/ipam/v1alpha1"
+	"github.com/Nevana/provider-cloudipam/internal/clients/cloudipam"
+	"github.com/Nevana/provider-cloudipam/internal/controller/mr"
 )
 
 const blockPath = "/v1/blocks/%s"

@@ -1,5 +1,5 @@
 /*
-Copyright 2026 The provider-cloud-ipam Authors.
+Copyright 2026 The provider-cloudipam Authors.
 
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
@@ -50,11 +50,11 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/log/zap"
 	"sigs.k8s.io/controller-runtime/pkg/metrics"
 
-	"github.com/Nevana/provider-cloud-ipam/apis"
-	"github.com/Nevana/provider-cloud-ipam/internal/clients/cloudipam"
-	ipamcontroller "github.com/Nevana/provider-cloud-ipam/internal/controller"
-	"github.com/Nevana/provider-cloud-ipam/internal/controller/mr"
-	"github.com/Nevana/provider-cloud-ipam/internal/version"
+	"github.com/Nevana/provider-cloudipam/apis"
+	"github.com/Nevana/provider-cloudipam/internal/clients/cloudipam"
+	ipamcontroller "github.com/Nevana/provider-cloudipam/internal/controller"
+	"github.com/Nevana/provider-cloudipam/internal/controller/mr"
+	"github.com/Nevana/provider-cloudipam/internal/version"
 )
 
 func main() {
@@ -77,7 +77,7 @@ func main() {
 	kingpin.MustParse(app.Parse(os.Args[1:]))
 
 	zl := zap.New(zap.UseDevMode(*debug))
-	log := logging.NewLogrLogger(zl.WithName("provider-cloud-ipam"))
+	log := logging.NewLogrLogger(zl.WithName("provider-cloudipam"))
 	if *debug {
 		// controller-runtime is very verbose even at info level.
 		ctrl.SetLogger(zl)
@@ -113,7 +113,7 @@ func main() {
 		HealthProbeBindAddress: ":8081",
 		// Leases only, with longer durations: leader loss was observed under load with the defaults.
 		LeaderElection:             *leaderElection,
-		LeaderElectionID:           "crossplane-leader-election-provider-cloud-ipam",
+		LeaderElectionID:           "crossplane-leader-election-provider-cloudipam",
 		LeaderElectionResourceLock: resourcelock.LeasesResourceLock,
 		LeaseDuration:              func() *time.Duration { d := 60 * time.Second; return &d }(),
 		RenewDeadline:              func() *time.Duration { d := 50 * time.Second; return &d }(),
@@ -151,7 +151,7 @@ func main() {
 		kingpin.FatalIfError(err, "Cannot create change logs client connection at %s", *changelogsSocketPath)
 		o.ChangeLogOptions = &controller.ChangeLogOptions{ChangeLogger: managed.NewGRPCChangeLogger(
 			changelogsv1alpha1.NewChangeLogServiceClient(conn),
-			managed.WithProviderVersion(fmt.Sprintf("provider-cloud-ipam:%s", version.Version)))}
+			managed.WithProviderVersion(fmt.Sprintf("provider-cloudipam:%s", version.Version)))}
 	}
 
 	mo := mr.Options{Options: o, Clients: cloudipam.NewCache(log.WithValues("component", "cloud-ipam-client"), *serverCheckInterval)}
