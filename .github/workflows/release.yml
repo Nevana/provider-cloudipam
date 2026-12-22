@@ -1,11 +1,11 @@
 name: release
 
-# A vMAJOR.MINOR.PATCH tag builds the runtime image for linux/amd64 and linux/arm64, embeds it into
+# A MAJOR.MINOR.PATCH tag, without a v, builds the runtime image for linux/amd64 and linux/arm64, embeds it into
 # one Crossplane package per platform, pushes the multi-platform package to ghcr.io and signs it
 # with cosign (keyless, GitHub OIDC).
 on:
   push:
-    tags: ["v*.*.*"]
+    tags: ["[0-9]+.[0-9]+.[0-9]+*"]
 
 permissions:
   contents: write
@@ -67,5 +67,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          prerelease=false
+          [[ $GITHUB_REF_NAME == *-* ]] && prerelease=true # 0.1.0-alpha.1 is not the latest release
           gh api "repos/$GITHUB_REPOSITORY/releases" -f tag_name="$GITHUB_REF_NAME" -f name="$GITHUB_REF_NAME" \
+            -F prerelease="$prerelease" \
             -F generate_release_notes=true -f body="Install: \`xpkg: ghcr.io/nevana/provider-cloudipam:$GITHUB_REF_NAME\`. See CHANGELOG.md."
