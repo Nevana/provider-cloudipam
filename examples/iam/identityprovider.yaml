@@ -1,5 +1,5 @@
 # The provider id is the external name (metadata.name). The client secret stays on
-# the cloud-ipam server, in the environment variable named by clientSecretEnv.
+# the cloudipam server, in the environment variable named by clientSecretEnv.
 apiVersion: iam.cloudipam.dev/v1alpha1
 kind: IdentityProvider
 metadata:

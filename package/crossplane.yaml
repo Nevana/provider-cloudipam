@@ -7,12 +7,19 @@ metadata:
     meta.crossplane.io/source: github.com/Nevana/provider-cloudipam
     meta.crossplane.io/license: Apache-2.0
     meta.crossplane.io/description: |
-      Manage cloud-ipam with Crossplane: orgs, blocks, stages, subnetworks and
+      Manage cloudipam with Crossplane: orgs, blocks, stages, subnetworks and
       secondary ranges, the hyperscaler and type catalogs, IAM roles, groups,
       service accounts, tokens, identity providers and global settings.
     meta.crossplane.io/readme: |
-      See https://github.com/Nevana/provider-cloudipam for installation,
-      configuration and examples.
+      `provider-cloudipam` is a Crossplane provider for
+      [cloudipam](https://cloudipam.dev), a self-hosted IP address manager.
+      Give a `Subnetwork` or `Stage` a prefix length and the server picks a
+      free range; it shows in `status.atProvider.cidr`.
+
+      - [Quickstart](https://github.com/Nevana/provider-cloudipam/blob/main/docs/quickstart.md)
+      - [Configuration](https://github.com/Nevana/provider-cloudipam/blob/main/docs/configuration.md)
+      - [Resources](https://github.com/Nevana/provider-cloudipam/blob/main/docs/resources.md)
+      - [Examples](https://github.com/Nevana/provider-cloudipam/tree/main/examples)
 spec:
   crossplane:
     version: ">=v2.0.0"

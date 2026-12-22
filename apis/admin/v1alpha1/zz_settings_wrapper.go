@@ -47,7 +47,7 @@ type SettingsStatus struct {
 // +kubebuilder:printcolumn:name="AGE",type="date",JSONPath=".metadata.creationTimestamp"
 // +kubebuilder:resource:scope=Namespaced,categories={crossplane,managed,cloudipam}
 
-// A Settings is the global settings of cloud-ipam, a single object per server. Deleting it leaves the server values as they are.
+// A Settings is the global settings of cloudipam, a single object per server. Deleting it leaves the server values as they are.
 type Settings struct {
 	metav1.TypeMeta   `json:",inline"`
 	metav1.ObjectMeta `json:"metadata,omitempty"`

@@ -34,7 +34,7 @@ spec:
     name: v1alpha1
     schema:
       openAPIV3Schema:
-        description: A Settings is the global settings of cloud-ipam, a single object
+        description: A Settings is the global settings of cloudipam, a single object
           per server. Deleting it leaves the server values as they are.
         properties:
           apiVersion:

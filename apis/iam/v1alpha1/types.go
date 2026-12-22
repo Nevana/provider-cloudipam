@@ -171,7 +171,7 @@ type ServiceAccountTokenObservation struct {
 // IdentityProviderParameters are the configurable fields of an
 // IdentityProvider. The provider id (a slug) is the external name, which
 // defaults to metadata.name. The client secret is never sent: clientSecretEnv
-// names an environment variable on the cloud-ipam server.
+// names an environment variable on the cloudipam server.
 type IdentityProviderParameters struct {
 	// Kind of provider.
 	// +kubebuilder:validation:Enum=google;entra;oidc
