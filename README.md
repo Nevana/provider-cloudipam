@@ -61,7 +61,7 @@ spec:
 The provider needs Crossplane v2. Install it with the Crossplane CLI:
 
 ```sh
-crossplane xpkg install provider ghcr.io/nevana/provider-cloudipam:v0.1.0
+crossplane xpkg install provider ghcr.io/nevana/provider-cloudipam:0.1.0-alpha.1
 ```
 
 Or declare it:
@@ -72,7 +72,7 @@ kind: Provider
 metadata:
   name: provider-cloudipam
 spec:
-  package: ghcr.io/nevana/provider-cloudipam:v0.1.0
+  package: ghcr.io/nevana/provider-cloudipam:0.1.0-alpha.1
 ```
 
 ## Configure

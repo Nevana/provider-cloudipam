@@ -12,8 +12,7 @@ This guide installs the provider, connects it to cloudipam and allocates a subne
 ## Install the provider
 
 There is no release yet. [Build the package from source](#build-the-package-from-source) first and use its address below.
-The first release will be published as `ghcr.io/nevana/provider-cloudipam`, and on the Upbound Marketplace as
-`xpkg.upbound.io/nevana/provider-cloudipam`.
+The first release will be published as `ghcr.io/nevana/provider-cloudipam`.
 
 ```yaml
 apiVersion: pkg.crossplane.io/v1
@@ -21,7 +20,7 @@ kind: Provider
 metadata:
   name: provider-cloudipam
 spec:
-  package: ghcr.io/nevana/provider-cloudipam:v0.1.0
+  package: ghcr.io/nevana/provider-cloudipam:0.1.0-alpha.1
 ```
 
 Wait until it is healthy:
@@ -85,7 +84,7 @@ To clean up, run `kubectl -n team-a delete` on the objects, the subnetwork first
 Release packages will be signed with cosign (keyless, GitHub Actions OIDC):
 
 ```sh
-cosign verify ghcr.io/nevana/provider-cloudipam:v0.1.0 \
+cosign verify ghcr.io/nevana/provider-cloudipam:0.1.0-alpha.1 \
   --certificate-identity-regexp 'https://github.com/Nevana/provider-cloudipam/.github/workflows/release.yml@.*' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
@@ -97,9 +96,9 @@ You need Go and Docker. Replace `registry.example.com/provider-cloudipam` with a
 ```sh
 git clone https://github.com/Nevana/provider-cloudipam.git
 cd provider-cloudipam
-make xpkg VERSION=v0.1.0-dev
-.work/bin/crossplane xpkg push -f _output/provider-cloudipam-v0.1.0-dev.xpkg \
-  registry.example.com/provider-cloudipam:v0.1.0-dev
+make xpkg VERSION=0.1.0-dev
+.work/bin/crossplane xpkg push -f _output/provider-cloudipam-0.1.0-dev.xpkg \
+  registry.example.com/provider-cloudipam:0.1.0-dev
 ```
 
 Add `PLATFORM=linux/arm64` to `make xpkg` for ARM nodes. To try the provider without a package, `make run` installs the
