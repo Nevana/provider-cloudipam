@@ -19,6 +19,7 @@
 
 <p align="center">
   <a href="https://cloudipam.dev">Website</a> ·
+  <a href="https://demo.cloudipam.dev">Live demo</a> ·
   <a href="docs/quickstart.md">Quickstart</a> ·
   <a href="docs/README.md">Documentation</a> ·
   <a href="examples">Examples</a> ·
