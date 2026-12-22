@@ -4,4 +4,6 @@
 !apis/
 !cmd/
 !internal/
+!LICENSE
+!hack/third-party-licenses.sh
 **/*_test.go
