@@ -2,7 +2,7 @@
 # The provider's runtime image. Built for each platform by `make image` and the release
 # workflow, then embedded into the Crossplane package (xpkg).
 
-FROM --platform=$BUILDPLATFORM golang:1.27.4 AS build
+FROM --platform=$BUILDPLATFORM golang:1.27.5 AS build
 ARG TARGETOS
 ARG TARGETARCH
 ARG VERSION=dev

@@ -1,6 +1,6 @@
 module github.com/Nevana/provider-cloudipam
 
-go 1.27.4
+go 1.27.5
 
 tool (
 	github.com/crossplane/crossplane-tools/cmd/angryjet
