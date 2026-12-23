@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
+  - name: Documentation
+    url: https://github.com/Nevana/provider-cloudipam/blob/main/docs/README.md
+    about: Guides and reference. Your answer may be there already.
   - name: Security vulnerability
     url: https://github.com/Nevana/provider-cloudipam/security/advisories/new
     about: Do not open a public issue. Report it privately.
