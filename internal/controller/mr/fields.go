@@ -20,6 +20,7 @@ import (
 	"context"
 	"fmt"
 	"maps"
+	"net/netip"
 	"net/url"
 	"slices"
 	"sort"
@@ -32,8 +33,9 @@ import (
 // differs from the observed state. A nil desired value is not managed and
 // never differs. Body is the JSON merge patch that fixes the differences.
 type Diff struct {
-	Body   map[string]any
-	fields []string
+	Body    map[string]any
+	fields  []string
+	blocked string // why the differences cannot be fixed
 }
 
 // NewDiff returns an empty Diff.
@@ -53,6 +55,41 @@ func (d *Diff) String() string {
 		return ""
 	}
 	return "spec.forProvider differs from the server in: " + strings.Join(d.fields, ", ")
+}
+
+// Block records a difference that no update can fix. Patch returns message.
+func (d *Diff) Block(field, message string) {
+	d.fields = append(d.fields, field)
+	d.blocked = message
+}
+
+// Parent compares the id of the parent, which cannot change.
+func (d *Diff) Parent(field string, want *string, got string) {
+	if want != nil && !strings.EqualFold(*want, got) {
+		d.Block(field, fmt.Sprintf("spec.forProvider.%s cannot change from %s to %s: delete the object and create it again", field, got, *want))
+	}
+}
+
+// PrefixLength compares the length asked for with the allocated range, which
+// keeps its length.
+func (d *Diff) PrefixLength(want *int64, cidr string) {
+	p, err := netip.ParsePrefix(cidr)
+	if want != nil && err == nil && int64(p.Bits()) != *want {
+		d.Block("prefixLength", fmt.Sprintf("spec.forProvider.prefixLength is %d but the range is %s: set cidr to change the range, "+
+			"or delete the object and create it again", *want, cidr))
+	}
+}
+
+// CIDR compares ranges; other spellings of the same range do not differ.
+func (d *Diff) CIDR(want *string, got string) {
+	if want == nil {
+		return
+	}
+	w, errW := netip.ParsePrefix(*want)
+	g, errG := netip.ParsePrefix(got)
+	if errW != nil || errG != nil || w != g {
+		d.Str("cidr", "cidr", want, got)
+	}
 }
 
 // Str compares a string field.

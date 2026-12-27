@@ -54,12 +54,13 @@ type orgExternal struct {
 
 func (e *orgExternal) Observe(ctx context.Context, cr *v1alpha1.Org) (managed.ExternalObservation, error) {
 	p := &cr.Spec.ForProvider
-	o, found, err := mr.Observe(ctx, e.c, cr, orgPath, func() (*cloudipam.Org, error) {
-		if p.Name == nil {
-			return nil, nil
-		}
-		return mr.FindByName(ctx, e.c, "/v1/orgs", *p.Name, func(o *cloudipam.Org) string { return o.Name })
-	})
+	o, found, err := observe(ctx, e.c, cr, orgPath, "ipam.orgs.get", "root",
+		"", func() (*cloudipam.Org, error) {
+			if p.Name == nil {
+				return nil, nil
+			}
+			return mr.FindByName(ctx, e.c, "/v1/orgs", *p.Name, func(o *cloudipam.Org) string { return o.Name })
+		})
 	if err != nil {
 		return managed.ExternalObservation{}, errors.Wrap(err, "cannot observe org")
 	}

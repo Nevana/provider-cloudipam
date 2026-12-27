@@ -31,6 +31,9 @@ spec:
     - jsonPath: .status.atProvider.cidr
       name: CIDR
       type: string
+    - jsonPath: .status.atProvider.capacity.utilization
+      name: USED
+      type: string
     - jsonPath: .metadata.creationTimestamp
       name: AGE
       type: date
@@ -253,6 +256,30 @@ spec:
               atProvider:
                 description: BlockObservation are the observable fields of a Block.
                 properties:
+                  capacity:
+                    description: Capacity is unset when the token may not read the
+                      children.
+                    properties:
+                      allocated:
+                        description: 'Allocated addresses: held by the direct children.'
+                        type: string
+                      available:
+                        description: Available addresses.
+                        type: string
+                      largestFreePrefix:
+                        description: |-
+                          LargestFreePrefix is the length of the largest range that is still
+                          free: 20 means that a /20 fits. Unset when nothing is free.
+                        format: int64
+                        type: integer
+                      total:
+                        description: Total addresses, as a decimal string (IPv6-safe).
+                        type: string
+                      utilization:
+                        description: Utilization is the allocated share between 0
+                          and 1, for example 0.2500.
+                        type: string
+                    type: object
                   cidr:
                     type: string
                   createdAt:

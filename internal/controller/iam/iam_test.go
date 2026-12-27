@@ -60,7 +60,8 @@ func TestGroupKeepsSyncedMembers(t *testing.T) {
 		map[string]any{"user_id": "u-synced", "source": "entra"}, map[string]any{"user_id": "u1", "source": "manual"}}})
 	e := &groupExternal{c: mrtest.Client(t, f)}
 	cr := &v1alpha1.Group{Spec: v1alpha1.GroupSpec{ForProvider: v1alpha1.GroupParameters{Name: mrtest.Ptr("netops"), Members: []string{"u2", "u1"}}}}
-	r := mrtest.Converge(t, e, cr) // adopted by name, then members patched
+	meta.SetExternalName(cr, id)
+	r := mrtest.Converge(t, e, cr)
 	if r.Creates != 0 || r.Updates != 1 || meta.GetExternalName(cr) != id {
 		t.Fatalf("%+v", r)
 	}

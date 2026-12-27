@@ -65,6 +65,8 @@ type Kind[T resource.ModernManaged] struct {
 	// key after an interrupted create, so a create that may not have
 	// completed is safe to retry.
 	Deterministic bool
+	// Parent is the field with the id of the parent, nil when there is none.
+	Parent *ParentField[T]
 }
 
 // SetupGated registers the controller to start once its CRD is installed
@@ -87,6 +89,7 @@ func Setup[T resource.ModernManaged](mgr ctrl.Manager, o Options, k Kind[T]) err
 			Usage:    resource.NewProviderConfigUsageTracker(mgr.GetClient(), &apisv1alpha1.ProviderConfigUsage{}),
 			Clients:  o.Clients,
 			External: k.External,
+			Parent:   k.Parent,
 		}),
 		managed.WithLogger(o.Logger.WithValues("controller", name)),
 		managed.WithPollInterval(o.PollInterval),
@@ -128,6 +131,7 @@ type Connector[T resource.ModernManaged] struct {
 	Usage    *resource.ProviderConfigUsageTracker
 	Clients  *cloudipam.Cache
 	External func(c *cloudipam.Client) managed.TypedExternalClient[T]
+	Parent   *ParentField[T]
 }
 
 // Connect tracks the config usage, reads the config and its Secrets and
@@ -144,7 +148,7 @@ func (c *Connector[T]) Connect(ctx context.Context, mg T) (managed.TypedExternal
 	if err != nil {
 		return nil, errors.Wrap(err, "cannot connect to cloudipam")
 	}
-	return c.External(api), nil
+	return &guard[T]{TypedExternalClient: c.External(api), moved: movedTo(ctx, c.Kube, mg, c.Parent)}, nil
 }
 
 // ResolveConfig reads the referenced config and its Secrets. A namespaced

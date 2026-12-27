@@ -32,6 +32,21 @@ type Meta struct {
 	UpdatedAt string `json:"updatedAt,omitempty"`
 }
 
+// Capacity counts the addresses of a block or stage.
+type Capacity struct {
+	// Total addresses, as a decimal string (IPv6-safe).
+	Total string `json:"total,omitempty"`
+	// Allocated addresses: held by the direct children.
+	Allocated string `json:"allocated,omitempty"`
+	// Available addresses.
+	Available string `json:"available,omitempty"`
+	// Utilization is the allocated share between 0 and 1, for example 0.2500.
+	Utilization string `json:"utilization,omitempty"`
+	// LargestFreePrefix is the length of the largest range that is still
+	// free: 20 means that a /20 fits. Unset when nothing is free.
+	LargestFreePrefix *int64 `json:"largestFreePrefix,omitempty"`
+}
+
 // ── Org ────────────────────────────────────────────────────────────────────
 
 // OrgParameters are the configurable fields of an Org.
@@ -156,6 +171,8 @@ type BlockObservation struct {
 	Description        string            `json:"description,omitempty"`
 	Labels             map[string]string `json:"labels,omitempty"`
 	DeletionProtection bool              `json:"deletionProtection,omitempty"`
+	// Capacity is unset when the token may not read the children.
+	Capacity *Capacity `json:"capacity,omitempty"`
 }
 
 // ── Stage ──────────────────────────────────────────────────────────────────
@@ -177,8 +194,8 @@ type StageParameters struct {
 	// +optional
 	BlockIDSelector *xpv2.NamespacedSelector `json:"blockIdSelector,omitempty"`
 
-	// Name of the stage, a slug unique within the block. Defaults to the
-	// stage type (or <type>-2, <type>-3 … when that name is taken).
+	// Name of the stage, a slug unique within the block. Defaults to
+	// metadata.name.
 	// +kubebuilder:validation:Pattern=`^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$`
 	// +optional
 	Name *string `json:"name,omitempty"`
@@ -241,6 +258,8 @@ type StageObservation struct {
 	Description        string            `json:"description,omitempty"`
 	Labels             map[string]string `json:"labels,omitempty"`
 	DeletionProtection bool              `json:"deletionProtection,omitempty"`
+	// Capacity is unset when the token may not read the children.
+	Capacity *Capacity `json:"capacity,omitempty"`
 }
 
 // ── Subnetwork ─────────────────────────────────────────────────────────────

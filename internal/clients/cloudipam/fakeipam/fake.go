@@ -55,9 +55,13 @@ type Server struct {
 	PageSize int
 	// Fail, when set, may answer a request instead of the fake: it returns
 	// the status to send, or 0 to handle the request normally.
-	Fail    func(r *http.Request) int
-	Version string
-	next    int
+	Fail func(r *http.Request) int
+	// Permissions, when set, makes the caller no super admin: by node id
+	// ("" is the root) it lists what test-permissions answers, and a missing
+	// object gives a 403 instead of a 404.
+	Permissions map[string][]string
+	Version     string
+	next        int
 }
 
 type kind struct {
@@ -195,6 +199,17 @@ func (f *Server) serve(w http.ResponseWriter, r *http.Request) {
 		return
 	case "/v1/settings":
 		f.settings(w, r, body)
+		return
+	case "/v1/iam/test-permissions":
+		res, _ := body["resource"].(map[string]any)
+		id, _ := res["id"].(string)
+		got := []any{}
+		for _, p := range asList(body["permissions"]) {
+			if s, _ := p.(string); f.Permissions == nil || slices.Contains(f.Permissions[id], s) {
+				got = append(got, p)
+			}
+		}
+		reply(w, 200, map[string]any{"permissions": got})
 		return
 	}
 	for _, k := range kinds {
@@ -373,6 +388,10 @@ func (f *Server) checkRevision(w http.ResponseWriter, r *http.Request, k kind, o
 
 func (f *Server) item(w http.ResponseWriter, r *http.Request, k kind, id string, body map[string]any) {
 	o := f.Objects[k.name][id]
+	if o == nil && f.Permissions != nil {
+		reply(w, 403, problem{Code: "PERMISSION_DENIED", Title: "Permission denied"})
+		return
+	}
 	if o == nil {
 		reply(w, 404, problem{Code: "NOT_FOUND", Title: k.name + " not found"})
 		return

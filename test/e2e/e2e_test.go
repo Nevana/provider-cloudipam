@@ -208,6 +208,8 @@ func TestProvider(t *testing.T) {
 		return err == nil && o.DisplayName == "Changed by e2e"
 	})
 
+	checkOwner(ctx, t, kube, admin, url, suffix)
+
 	// Everything is deleted on the server, except what was only observed.
 	for i := len(all) - 1; i >= 0; i-- {
 		if err := kube.Delete(ctx, all[i]); err != nil {

@@ -38,6 +38,8 @@ func SetupBlock(mgr ctrl.Manager, o mr.Options) error {
 	return mr.SetupGated(mgr, o, mr.Kind[*v1alpha1.Block]{
 		GVK: v1alpha1.BlockGroupVersionKind, GroupKind: v1alpha1.BlockGroupKind,
 		Object: &v1alpha1.Block{}, List: &v1alpha1.BlockList{}, Deterministic: true,
+		Parent: &mr.ParentField[*v1alpha1.Block]{Name: "orgId",
+			Of: func(cr *v1alpha1.Block) **string { return &cr.Spec.ForProvider.OrgID }},
 		External: func(c *cloudipam.Client) managed.TypedExternalClient[*v1alpha1.Block] { return &blockExternal{c: c} },
 	})
 }
@@ -49,9 +51,10 @@ type blockExternal struct {
 
 func (e *blockExternal) Observe(ctx context.Context, cr *v1alpha1.Block) (managed.ExternalObservation, error) {
 	p := &cr.Spec.ForProvider
-	o, found, err := mr.Observe(ctx, e.c, cr, blockPath, func() (*cloudipam.Block, error) {
-		return findChild(ctx, e.c, "/v1/orgs/%s/blocks", p.OrgID, p.Name, func(o *cloudipam.Block) string { return o.Name })
-	})
+	o, found, err := observe(ctx, e.c, cr, blockPath, "ipam.blocks.get", "org",
+		parentOf(cr.Status.AtProvider.OrgID, p.OrgID), func() (*cloudipam.Block, error) {
+			return findChild(ctx, e.c, "/v1/orgs/%s/blocks", p.OrgID, p.Name, func(o *cloudipam.Block) string { return o.Name })
+		})
 	if err != nil {
 		return managed.ExternalObservation{}, errors.Wrap(err, "cannot observe block")
 	}
@@ -63,7 +66,7 @@ func (e *blockExternal) Observe(ctx context.Context, cr *v1alpha1.Block) (manage
 	}
 	cr.Status.AtProvider = v1alpha1.BlockObservation{
 		Meta: meta2(o.ID, o.Meta), OrgID: o.OrgID, Name: o.Name, CIDR: o.CIDR, Description: o.Description,
-		Labels: o.Labels, DeletionProtection: o.DeletionProtection,
+		Labels: o.Labels, DeletionProtection: o.DeletionProtection, Capacity: capacity(o.Capacity),
 	}
 	li := mr.Any(
 		mr.LateInitStr(&p.OrgID, o.OrgID), mr.LateInitStr(&p.Name, o.Name), mr.LateInitStr(&p.CIDR, o.CIDR),
@@ -79,8 +82,9 @@ func (e *blockExternal) Observe(ctx context.Context, cr *v1alpha1.Block) (manage
 func blockDiff(cr *v1alpha1.Block) *mr.Diff {
 	p, a := cr.Spec.ForProvider, cr.Status.AtProvider
 	d := mr.NewDiff()
+	d.Parent("orgId", p.OrgID, a.OrgID)
 	d.Str("name", "name", p.Name, a.Name)
-	d.Str("cidr", "cidr", p.CIDR, a.CIDR)
+	d.CIDR(p.CIDR, a.CIDR)
 	d.Str("description", "description", p.Description, a.Description)
 	d.Map("labels", "labels", p.Labels, a.Labels)
 	d.Bool("deletionProtection", "deletion_protection", p.DeletionProtection, a.DeletionProtection)

@@ -18,7 +18,9 @@ package ipam
 
 import (
 	"context"
+	"strconv"
 
+	"github.com/crossplane/crossplane-runtime/v2/pkg/resource"
 	ctrl "sigs.k8s.io/controller-runtime"
 
 	v1alpha1 "github.com/Nevana/provider-cloudipam/apis/ipam/v1alpha1"
@@ -38,6 +40,33 @@ func Setup(mgr ctrl.Manager, o mr.Options) error {
 
 func meta2(id string, m cloudipam.Meta) v1alpha1.Meta {
 	return v1alpha1.Meta{ID: id, Revision: m.Revision, CreatedAt: m.CreatedAt, UpdatedAt: m.UpdatedAt}
+}
+
+// observe reads a node. permission and parent tell a missing node from one that
+// the token may not read.
+func observe[T any](ctx context.Context, c *cloudipam.Client, mg resource.Managed, itemPath, permission, parentKind, parentID string,
+	find func() (*T, error)) (*T, bool, error) {
+	o, found, err := mr.Observe(ctx, c, mg, itemPath, find)
+	if err != nil && mr.IsGone(ctx, c, err, permission, parentKind, parentID) {
+		return nil, false, nil
+	}
+	return o, found, err
+}
+
+// parentOf prefers the observed parent over the one in the spec.
+func parentOf(observed string, spec *string) string {
+	if observed != "" {
+		return observed
+	}
+	return mr.Deref(spec)
+}
+
+func capacity(c *cloudipam.Capacity) *v1alpha1.Capacity {
+	if c == nil {
+		return nil
+	}
+	return &v1alpha1.Capacity{Total: c.Total, Allocated: c.Allocated, Available: c.Available,
+		Utilization: strconv.FormatFloat(c.Utilization, 'f', 4, 64), LargestFreePrefix: c.LargestFreePrefix}
 }
 
 // findChild looks a node up by name among the children of parentID.
