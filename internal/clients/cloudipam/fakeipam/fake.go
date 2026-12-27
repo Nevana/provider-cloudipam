@@ -89,6 +89,7 @@ var kinds = []kind{
 	{name: "group", coll: re(`/v1/iam/groups`), item: re(`/v1/iam/groups/([^/]+)`), key: "id", unique: "name"},
 	{name: "service_account", coll: re(`/v1/iam/service-accounts`), item: re(`/v1/iam/service-accounts/([^/]+)`), key: "id", revision: true, unique: "name"},
 	{name: "token", coll: re(`/v1/iam/service-accounts/([^/]+)/tokens`), item: re(`/v1/iam/service-accounts/[^/]+/tokens/([^/]+)`), parent: "service_account_id", key: "id"},
+	{name: "user", coll: re(`/v1/iam/users`), item: re(`/v1/iam/users/([^/]+)`), key: "id", revision: true, unique: "email"},
 	{name: "identity_provider", coll: re(`/v1/iam/identity-providers`), item: re(`/v1/iam/identity-providers/([^/]+)`), key: "id", revision: true, unique: "id"},
 }
 
@@ -257,7 +258,7 @@ func (f *Server) list(w http.ResponseWriter, r *http.Request, k kind, parent str
 		if k.parent != "" && o[k.parent] != parent {
 			continue
 		}
-		if name, _ := o["name"].(string); q != "" && !strings.Contains(name, q) {
+		if name, _ := o[map[bool]string{true: "email", false: "name"}[k.name == "user"]].(string); q != "" && !strings.Contains(name, q) {
 			continue
 		}
 		c := maps.Clone(o)

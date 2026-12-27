@@ -144,11 +144,18 @@ type GroupMember struct {
 
 // Group is /v1/iam/groups/{id}.
 type Group struct {
-	ID          string        `json:"id"`
-	Name        string        `json:"name"`
-	DisplayName string        `json:"display_name"`
-	Description string        `json:"description"`
-	Members     []GroupMember `json:"members"`
+	ID          string         `json:"id"`
+	Name        string         `json:"name"`
+	DisplayName string         `json:"display_name"`
+	Description string         `json:"description"`
+	Members     []GroupMember  `json:"members"`
+	Mappings    []GroupMapping `json:"mappings"`
+}
+
+// GroupMapping adds the members of a group of an identity provider.
+type GroupMapping struct {
+	Provider      string `json:"provider"`
+	ExternalGroup string `json:"external_group"`
 }
 
 // ManualMembers returns the user IDs added by hand (not synced from an identity provider).
@@ -176,6 +183,7 @@ type ServiceAccount struct {
 type Token struct {
 	ID        string `json:"id"`
 	Name      string `json:"name"`
+	CreatedAt string `json:"created_at"`
 	ExpiresAt string `json:"expires_at"`
 	Secret    string `json:"token,omitempty"`
 }
@@ -221,3 +229,35 @@ func (g *Group) ExternalID() string { return g.ID }
 
 // ExternalID returns the id of the service account.
 func (a *ServiceAccount) ExternalID() string { return a.ID }
+
+// User is /v1/iam/users/{id}.
+type User struct {
+	Meta
+	ID          string `json:"id"`
+	Email       string `json:"email"`
+	Provider    string `json:"provider"`
+	DisplayName string `json:"display_name"`
+	Disabled    bool   `json:"disabled"`
+	SuperAdmin  bool   `json:"is_super_admin"`
+}
+
+// ExternalID is the external name.
+func (u *User) ExternalID() string { return u.ID }
+
+// Policy is /v1/iam/policy: the bindings made on one node.
+type Policy struct {
+	Etag     string    `json:"etag"`
+	Bindings []Binding `json:"bindings"`
+}
+
+// Binding grants a role to members.
+type Binding struct {
+	Role    string   `json:"role"`
+	Members []Member `json:"members"`
+}
+
+// Member is a user, a group or a serviceAccount.
+type Member struct {
+	Type string `json:"type"`
+	ID   string `json:"id"`
+}

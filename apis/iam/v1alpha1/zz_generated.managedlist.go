@@ -29,6 +29,15 @@ func (l *GroupList) GetItems() []resource.Managed {
 	return items
 }
 
+// GetItems of this IAMMemberList.
+func (l *IAMMemberList) GetItems() []resource.Managed {
+	items := make([]resource.Managed, len(l.Items))
+	for i := range l.Items {
+		items[i] = &l.Items[i]
+	}
+	return items
+}
+
 // GetItems of this IdentityProviderList.
 func (l *IdentityProviderList) GetItems() []resource.Managed {
 	items := make([]resource.Managed, len(l.Items))
@@ -58,6 +67,15 @@ func (l *ServiceAccountList) GetItems() []resource.Managed {
 
 // GetItems of this ServiceAccountTokenList.
 func (l *ServiceAccountTokenList) GetItems() []resource.Managed {
+	items := make([]resource.Managed, len(l.Items))
+	for i := range l.Items {
+		items[i] = &l.Items[i]
+	}
+	return items
+}
+
+// GetItems of this UserList.
+func (l *UserList) GetItems() []resource.Managed {
 	items := make([]resource.Managed, len(l.Items))
 	for i := range l.Items {
 		items[i] = &l.Items[i]

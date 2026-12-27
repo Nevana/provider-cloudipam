@@ -22,7 +22,13 @@ d=apis/iam/v1alpha1
 REQ="title permissions" $gen $d Role "a custom IAM role built from single permissions. Its external name is the role name and defaults to metadata.name; the role id is roles/custom.<name>."
 REQ="name" $gen $d Group "a group of users that roles can be granted to."
 REQ="name" $gen $d ServiceAccount "a principal for automation that cannot sign in."
-REQ="serviceAccountId+ name" $gen $d ServiceAccountToken "an API token of a service account. The secret is published to the connection Secret under the key token."
-REQ="kind displayName clientId clientSecretEnv" $gen $d IdentityProvider "a sign-in provider (Google, Entra ID or generic OIDC). Its external name is the provider id and defaults to metadata.name."
+RULES="has(self.writeConnectionSecretToRef) => spec.writeConnectionSecretToRef is required: the server shows the token only once" \
+  REQ="serviceAccountId+ name" $gen $d ServiceAccountToken "an API token of a service account. The secret is published to the connection Secret under the key token."
+RULES="!(has(self.forProvider.kind) && self.forProvider.kind in ['okta', 'auth0', 'keycloak', 'oidc']) || has(self.forProvider.issuer) => spec.forProvider.issuer is required for okta, auth0, keycloak and oidc
+!(has(self.forProvider.kind) && self.forProvider.kind == 'entra') || has(self.forProvider.tenantId) => spec.forProvider.tenantId is required for entra" \
+  REQ="kind displayName clientId clientSecretEnv" $gen $d IdentityProvider "a sign-in provider, for example Google, Entra ID or Okta. Its external name is the provider id and defaults to metadata.name."
+REQ="email" $gen $d User "a person who can sign in, found by e-mail address."
+$gen $d IAMMember "one role granted to one member on one node of the hierarchy. All other grants stay as they are." \
+  '// +kubebuilder:printcolumn:name="ROLE",type="string",JSONPath=".status.atProvider.role"'
 
 $gen apis/admin/v1alpha1 Settings "the global settings of cloudipam, a single object per server. Deleting it leaves the server values as they are."

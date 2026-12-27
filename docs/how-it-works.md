@@ -64,9 +64,29 @@ Deleting `Settings` leaves the server's settings as they are.
 ## Secrets
 
 A `ServiceAccountToken` writes the token and the server URL to the Secret named in `spec.writeConnectionSecretToRef`
-(keys `token` and `url`). The token is never in the status. A token that expired or was revoked is created again and
-the Secret updated: rotate a token by deleting the managed resource. Identity provider client secrets and log export
-keys never pass through Kubernetes: those fields name environment variables on the cloudipam server.
+(keys `token` and `url`). The token is never in the status. A token that expired, was revoked or is missing in the
+Secret is replaced, and the Secret updated: rotate a token at once by deleting the Secret. A token whose secret is lost
+is revoked.
+
+With `renewBeforeDays` a token is replaced before it expires. The old one works until its own expiry, or until the
+managed resource is deleted, so workloads have time to read the new one. This also keeps the token of a `ProviderConfig`
+fresh: let its `credentials.secretRef` name the connection Secret, key `token`. The `ServiceAccountToken` itself needs
+another config, because only super admins can make tokens for service accounts and a service account is never one. The
+token of that config has to be renewed by hand.
+
+Identity provider client secrets and log export keys never pass through Kubernetes: those fields name environment
+variables on the cloudipam server.
+
+## Access
+
+An `IAMMember` grants one role to one service account, group or user on one node, and leaves all other grants alone. A
+grant removed elsewhere is made again; deleting the managed resource revokes it. It needs `ipam.iam.setPolicy` on the
+node, which owners have. A `ServiceAccount`, its `ServiceAccountToken` and an `IAMMember` together give a workload access
+to one part of the hierarchy ([service account and token](../examples/iam/serviceaccount.yaml),
+[grant](../examples/iam/iammember.yaml)).
+
+A new `User` of the provider `local` gets a mail with a link to set the password; this needs a mail server in
+cloudipam. Users of other providers get no mail and sign in there.
 
 ## Compositions
 

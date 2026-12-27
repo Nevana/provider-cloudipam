@@ -7,6 +7,8 @@
 # REQ lists the parameters required to create or update; a trailing + also accepts the
 # field's Ref or Selector. They are not required when the management policies neither
 # create nor update (observe only), so an existing object can be observed by external name.
+#
+# RULES holds further rules with the same exception, one per line: "<CEL condition> => <message>".
 set -euo pipefail
 dir=$1 kind=$2 doc=$3
 shift 3
@@ -23,6 +25,11 @@ for r in ${REQ:-}; do
   fi
   rules+="// +kubebuilder:validation:XValidation:rule=\"${write_policy} || ${cond}\",message=\"spec.forProvider.${f} is a required parameter\""$'\n'
 done
+
+while IFS= read -r r; do
+  [[ -z $r ]] && continue
+  rules+="// +kubebuilder:validation:XValidation:rule=\"${write_policy} || ${r% => *}\",message=\"${r##* => }\""$'\n'
+done <<< "${RULES:-}"
 
 columns=""
 for l in "$@"; do

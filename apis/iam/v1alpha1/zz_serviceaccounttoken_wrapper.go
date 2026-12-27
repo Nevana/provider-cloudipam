@@ -29,6 +29,7 @@ import (
 // A ServiceAccountTokenSpec defines the desired state of a ServiceAccountToken.
 // +kubebuilder:validation:XValidation:rule="!('*' in self.managementPolicies || 'Create' in self.managementPolicies || 'Update' in self.managementPolicies) || has(self.forProvider.serviceAccountId) || has(self.forProvider.serviceAccountIdRef) || has(self.forProvider.serviceAccountIdSelector)",message="spec.forProvider.serviceAccountId is a required parameter"
 // +kubebuilder:validation:XValidation:rule="!('*' in self.managementPolicies || 'Create' in self.managementPolicies || 'Update' in self.managementPolicies) || has(self.forProvider.name)",message="spec.forProvider.name is a required parameter"
+// +kubebuilder:validation:XValidation:rule="!('*' in self.managementPolicies || 'Create' in self.managementPolicies || 'Update' in self.managementPolicies) || has(self.writeConnectionSecretToRef)",message="spec.writeConnectionSecretToRef is required: the server shows the token only once"
 type ServiceAccountTokenSpec struct {
 	xpv2.ManagedResourceSpec `json:",inline"`
 	ForProvider              ServiceAccountTokenParameters `json:"forProvider"`
