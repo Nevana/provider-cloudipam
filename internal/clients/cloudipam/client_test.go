@@ -132,6 +132,78 @@ func TestErrors(t *testing.T) {
 	}
 }
 
+func TestProblemMessages(t *testing.T) {
+	answer := ""
+	status := 422
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(status)
+		_, _ = w.Write([]byte(answer))
+	}))
+	defer srv.Close()
+	c := newClient(t, srv.URL, 0)
+	message := func(code int, body string) string {
+		status, answer = code, body
+		return c.Do(context.Background(), "POST", "/x", map[string]any{}, 0, nil).Error()
+	}
+	const block = `{"kind":"secondary_range","id":"id-%d","name":"n%d","cidr":"10.%d.0.0/16","relation":"equal"}`
+	many := make([]string, 12)
+	for i := range many {
+		many[i] = fmt.Sprintf(block, i, i, i)
+	}
+	for _, tc := range []struct {
+		status     int
+		body, want string
+	}{
+		{422, `{"code":"VALIDATION_FAILED","title":"Request failed validation","detail":"request failed validation","request_id":"r-1",
+			"errors":[{"field":"tenant_id","message":"is required"},{"field":"issuer","message":"must be https"}]}`,
+			"cloudipam: 422 VALIDATION_FAILED: Request failed validation; refused: issuer must be https; tenant_id is required"},
+		{409, `{"code":"CIDR_OVERLAP","title":"Overlap","conflicts":[` + many[1] + "," + many[0] + `]}`,
+			"cloudipam: 409 CIDR_OVERLAP: Overlap; in conflict with: secondary range n0 10.0.0.0/16 (id-0); secondary range n1 10.1.0.0/16 (id-1)"},
+		{404, `{"code":"NOT_FOUND","title":"Resource not found","detail":"org o-1 not found"}`,
+			"cloudipam: 404 NOT_FOUND: Resource not found: org o-1 not found"},
+		{403, `{"title":"no access for ` + fakeipam.Token + `"}`, "cloudipam: 403: no access for (token)"},
+		{500, `<html>`, "cloudipam: 500: Internal Server Error"},
+	} {
+		if got := message(tc.status, tc.body); got != tc.want {
+			t.Errorf("got  %s\nwant %s", got, tc.want)
+		}
+	}
+	if got := message(409, `{"conflicts":[`+strings.Join(many, ",")+`]}`); !strings.HasSuffix(got, " and 2 more") {
+		t.Errorf("a long list is not cut: %s", got)
+	}
+	status = 404
+	if err := c.Do(context.Background(), "GET", "/x", nil, 0, nil); !cloudipam.IsNotFound(err) || cloudipam.IsConflict(err) {
+		t.Errorf("404 = %v", err)
+	}
+}
+
+func TestRedirectsAreErrors(t *testing.T) {
+	var reached atomic.Int32
+	target := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { reached.Add(1) }))
+	defer target.Close()
+	for _, status := range []int{301, 302, 303, 307, 308} {
+		var calls atomic.Int32
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			calls.Add(1)
+			http.Redirect(w, r, target.URL+"/ipam"+r.URL.Path+"?secret=1", status)
+		}))
+		for _, method := range []string{"GET", "POST", "PATCH", "DELETE"} {
+			calls.Store(0)
+			err := newClient(t, srv.URL, 2).Do(context.Background(), method, "/v1/orgs?limit=1", map[string]any{}, 0, nil)
+			if err == nil || !strings.Contains(err.Error(), "redirects to "+target.URL+"/ipam:") || strings.Contains(err.Error(), "secret") {
+				t.Errorf("%s %d: %v", method, status, err)
+			}
+			if calls.Load() != 1 {
+				t.Errorf("%s %d: sent %d times", method, status, calls.Load())
+			}
+		}
+		srv.Close()
+	}
+	if reached.Load() != 0 {
+		t.Error("a request reached the target of the redirect")
+	}
+}
+
 func TestHeaders(t *testing.T) {
 	var got http.Header
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

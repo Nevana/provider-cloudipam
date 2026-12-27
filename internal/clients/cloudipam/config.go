@@ -84,9 +84,13 @@ func New(cfg Config, log logging.Logger) (*Client, error) {
 		log = logging.NewNopLogger()
 	}
 	return &Client{url: strings.TrimRight(cfg.URL, "/"), token: strings.TrimSpace(cfg.Token), userAgent: cfg.UserAgent,
-		http: &http.Client{Timeout: cfg.Timeout, Transport: tr}, log: log,
+		http: &http.Client{Timeout: cfg.Timeout, Transport: tr, CheckRedirect: noRedirect}, log: log,
 		backoff: 500 * time.Millisecond, maxWait: 10 * time.Second, maxAttempts: 1 + max(cfg.MaxRetries, 0)}, nil
 }
+
+// noRedirect keeps the answer with the redirect: following it would send the
+// token to the new address and repeat a write as a GET.
+func noRedirect(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 
 // transport clones the default transport so every client has its own
 // connection pool; a CA is added to the system roots.

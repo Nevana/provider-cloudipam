@@ -64,7 +64,7 @@ func TestLongMessagesAreCut(t *testing.T) {
 	srv := answer(400, `{"code":"X","title":"bad","detail":"`+strings.Repeat("ä", 100000)+`"}`)
 	defer srv.Close()
 	err := newClient(t, srv.URL, 0).Do(context.Background(), "GET", "/x", nil, 0, nil)
-	if err == nil || len(err.Error()) > 3000 || !strings.Contains(err.Error(), "bad ää") {
+	if err == nil || len(err.Error()) > 3000 || !strings.Contains(err.Error(), "bad: ää") {
 		t.Errorf("err has %d bytes", len(err.Error()))
 	}
 }
