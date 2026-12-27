@@ -190,19 +190,19 @@ func Deref[V any](p *V) V {
 // match on name) to keep the list short. Several matches are an error, so an
 // object is never adopted by mistake.
 func FindByName[T any](ctx context.Context, c *cloudipam.Client, listPath, name string, key func(*T) string) (*T, error) {
-	items, err := cloudipam.List[T](ctx, c, listPath, url.Values{"q": {name}})
-	if err != nil {
-		return nil, err
-	}
 	var found *T
-	for i := range items {
-		if key(&items[i]) != name {
-			continue
+	err := cloudipam.Each(ctx, c, listPath, url.Values{"q": {name}}, func(o *T) error {
+		if key(o) != name {
+			return nil
 		}
 		if found != nil {
-			return nil, fmt.Errorf("several objects at %s are named %q; set the crossplane.io/external-name annotation", listPath, name)
+			return fmt.Errorf("several objects at %s are named %q; set the crossplane.io/external-name annotation", listPath, name)
 		}
-		found = &items[i]
+		found = o
+		return nil
+	})
+	if err != nil {
+		return nil, err
 	}
 	return found, nil
 }

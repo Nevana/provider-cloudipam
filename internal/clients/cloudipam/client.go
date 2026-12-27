@@ -23,7 +23,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"math/rand/v2"
 	"net/http"
 	"net/url"
@@ -91,11 +90,11 @@ func (c *Client) Do(ctx context.Context, method, path string, body any, ifMatch 
 		}
 	}
 	for attempt := 1; ; attempt++ {
-		r := c.send(ctx, method, path, payload, ifMatch)
+		r := c.send(ctx, method, path, payload, ifMatch, out)
 		c.log.Debug("cloudipam request", "method", method, "path", path, "status", r.status, // never the token
 			"durationMs", r.duration.Milliseconds(), "attempt", attempt, "failed", r.err != nil)
 		if attempt >= c.maxAttempts || ctx.Err() != nil || !retryable(method, r) {
-			return r.decode(out)
+			return r.error()
 		}
 		if err := c.wait(ctx, attempt, r.retryAfter); err != nil {
 			return err
@@ -106,12 +105,19 @@ func (c *Client) Do(ctx context.Context, method, path string, body any, ifMatch 
 type result struct {
 	status     int
 	retryAfter string
-	data       []byte
-	err        error
+	err        error // no complete answer: the network failed
+	answer     error // what the answer means: a problem of the server, or not usable
 	duration   time.Duration
 }
 
-func (c *Client) send(ctx context.Context, method, path string, payload []byte, ifMatch int64) result {
+func (r result) error() error {
+	if r.err != nil {
+		return r.err
+	}
+	return r.answer
+}
+
+func (c *Client) send(ctx context.Context, method, path string, payload []byte, ifMatch int64, out any) result {
 	req, err := http.NewRequestWithContext(ctx, method, c.url+path, bytes.NewReader(payload))
 	if err != nil {
 		return result{err: err}
@@ -131,8 +137,10 @@ func (c *Client) send(ctx context.Context, method, path string, payload []byte, 
 		return result{err: err, duration: time.Since(start)}
 	}
 	defer func() { _ = resp.Body.Close() }()
-	data, err := io.ReadAll(io.LimitReader(resp.Body, 32<<20))
-	return result{status: resp.StatusCode, retryAfter: resp.Header.Get("Retry-After"), data: data, err: err, duration: time.Since(start)}
+	r := result{status: resp.StatusCode, retryAfter: resp.Header.Get("Retry-After")}
+	r.answer, r.err = readBody(ctx, resp.Body, func(data []byte) error { return decode(resp.StatusCode, data, out) })
+	r.duration = time.Since(start)
+	return r
 }
 
 // retryable: a POST may have been processed when the connection drops or a
@@ -169,16 +177,14 @@ func (c *Client) wait(ctx context.Context, attempt int, retryAfter string) error
 	}
 }
 
-func (r result) decode(out any) error {
+func decode(status int, data []byte, out any) error {
 	switch {
-	case r.err != nil:
-		return r.err
-	case r.status >= 300:
-		return apiError(r.status, r.data)
-	case out == nil || len(bytes.TrimSpace(r.data)) == 0:
+	case status >= 300:
+		return apiError(status, data)
+	case out == nil || len(bytes.TrimSpace(data)) == 0:
 		return nil
 	}
-	if err := json.Unmarshal(r.data, out); err != nil {
+	if err := json.Unmarshal(data, out); err != nil {
 		return fmt.Errorf("decode cloudipam response: %w", err)
 	}
 	return nil
@@ -193,6 +199,7 @@ func apiError(status int, data []byte) error {
 	}
 	e := &APIError{Status: status}
 	_ = json.Unmarshal(data, e) // problem+json: title, detail, code
+	e.Code, e.Title, e.Detail = shorten(e.Code), shorten(e.Title), shorten(e.Detail)
 	return e
 }
 
@@ -214,29 +221,34 @@ func Send[T any](ctx context.Context, c *Client, method, path string, body any, 
 	return &out, nil
 }
 
-// List reads every page of a collection. query is added to the URL.
-func List[T any](ctx context.Context, c *Client, path string, query url.Values) ([]T, error) {
-	var all []T
+// Each calls fn with every object of a collection, page by page, without
+// keeping them. query is added to the URL. fn stops the iteration by returning
+// an error.
+func Each[T any](ctx context.Context, c *Client, path string, query url.Values, fn func(*T) error) error {
 	q := url.Values{}
 	for k, v := range query {
 		q[k] = v
 	}
-	q.Set("limit", "500")
-	for page := 0; page < 1000; page++ {
+	q.Set("limit", strconv.Itoa(pageSize))
+	for page := 0; page < maxPages; page++ {
 		var p struct {
-			Items      []T     `json:"items"`
-			NextCursor *string `json:"next_cursor"`
+			Items      pageItems[T] `json:"items"`
+			NextCursor *string      `json:"next_cursor"`
 		}
 		if err := c.Do(ctx, http.MethodGet, path+"?"+q.Encode(), nil, 0, &p); err != nil {
-			return nil, err
+			return err
 		}
-		all = append(all, p.Items...)
+		for i := range p.Items {
+			if err := fn(&p.Items[i]); err != nil {
+				return err
+			}
+		}
 		if p.NextCursor == nil || *p.NextCursor == "" {
-			return all, nil
+			return nil
 		}
 		q.Set("cursor", *p.NextCursor)
 	}
-	return nil, errors.New("cloudipam: too many pages")
+	return errors.New("cloudipam: too many pages")
 }
 
 // Path joins escaped segments: Path("/v1/orgs/%s/blocks", id).

@@ -297,21 +297,25 @@ func (e *tokenExternal) Observe(ctx context.Context, cr *v1alpha1.ServiceAccount
 	if id == "" || sa == "" {
 		return managed.ExternalObservation{}, nil
 	}
-	tokens, err := cloudipam.List[cloudipam.Token](ctx, e.c, tokensPath(sa), nil)
+	var found *cloudipam.Token
+	err := cloudipam.Each(ctx, e.c, tokensPath(sa), nil, func(t *cloudipam.Token) error {
+		if t.ID == id {
+			found = t
+		}
+		return nil
+	})
 	if cloudipam.IsNotFound(err) { // the service account is gone
 		return managed.ExternalObservation{}, nil
 	}
 	if err != nil {
 		return managed.ExternalObservation{}, errors.Wrap(err, "cannot observe service account token")
 	}
-	for _, t := range tokens {
-		if t.ID == id {
-			cr.Status.AtProvider = v1alpha1.ServiceAccountTokenObservation{ID: t.ID, ServiceAccountID: sa, Name: t.Name, ExpiresAt: t.ExpiresAt}
-			cr.SetConditions(xpv2.Available())
-			return managed.ExternalObservation{ResourceExists: true, ResourceUpToDate: true}, nil
-		}
+	if found == nil { // expired or revoked: create a new one
+		return managed.ExternalObservation{}, nil
 	}
-	return managed.ExternalObservation{}, nil // expired or revoked: create a new one
+	cr.Status.AtProvider = v1alpha1.ServiceAccountTokenObservation{ID: found.ID, ServiceAccountID: sa, Name: found.Name, ExpiresAt: found.ExpiresAt}
+	cr.SetConditions(xpv2.Available())
+	return managed.ExternalObservation{ResourceExists: true, ResourceUpToDate: true}, nil
 }
 
 func (e *tokenExternal) Create(ctx context.Context, cr *v1alpha1.ServiceAccountToken) (managed.ExternalCreation, error) {

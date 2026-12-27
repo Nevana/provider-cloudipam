@@ -157,9 +157,13 @@ func TestListPages(t *testing.T) {
 	for i := range 5 {
 		f.Put("org", map[string]any{"name": fmt.Sprintf("org%d", i)})
 	}
-	orgs, err := cloudipam.List[cloudipam.Org](context.Background(), newClient(t, f.URL, 0), "/v1/orgs", nil)
-	if err != nil || len(orgs) != 5 {
-		t.Fatalf("orgs = %d, err = %v", len(orgs), err)
+	names := map[string]bool{}
+	err := cloudipam.Each(context.Background(), newClient(t, f.URL, 0), "/v1/orgs", nil, func(o *cloudipam.Org) error {
+		names[o.Name] = true
+		return nil
+	})
+	if err != nil || len(names) != 5 {
+		t.Fatalf("orgs = %v, err = %v", names, err)
 	}
 	if n := f.Count("GET", "^/v1/orgs$"); n != 3 {
 		t.Errorf("pages read = %d, want 3", n)

@@ -3,6 +3,17 @@
 Notable changes per release. The project follows [Semantic Versioning](https://semver.org/); while the APIs are
 `v1alpha1` a minor release may contain breaking changes, which are listed under **BREAKING CHANGES**.
 
+## 0.1.0-alpha.2 (2026-12-27)
+
+SECURITY:
+
+* Limit the size of server answers. A namespace that may create a `ProviderConfig` could point the provider at a
+  server whose answers used up its memory, and stop it for all namespaces.
+
+ENHANCEMENTS:
+
+* Update crossplane-runtime to 2.5.1 and other dependencies.
+
 ## 0.1.0-alpha.1 (2026-12-22)
 
 First public release, an alpha: anything may still change before 0.1.0.

@@ -19,7 +19,7 @@ kind: Provider
 metadata:
   name: provider-cloudipam
 spec:
-  package: ghcr.io/nevana/provider-cloudipam:0.1.0-alpha.1
+  package: ghcr.io/nevana/provider-cloudipam:0.1.0-alpha.2
 ```
 
 Wait until it is healthy:
@@ -83,7 +83,7 @@ To clean up, run `kubectl -n team-a delete` on the objects, the subnetwork first
 Release packages are signed with cosign (keyless, GitHub Actions OIDC):
 
 ```sh
-cosign verify ghcr.io/nevana/provider-cloudipam:0.1.0-alpha.1 \
+cosign verify ghcr.io/nevana/provider-cloudipam:0.1.0-alpha.2 \
   --certificate-identity-regexp 'https://github.com/Nevana/provider-cloudipam/.github/workflows/release.yml@.*' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
