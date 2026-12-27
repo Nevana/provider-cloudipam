@@ -27,7 +27,6 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
-	"strings"
 	"time"
 
 	"github.com/crossplane/crossplane-runtime/v2/pkg/logging"
@@ -50,24 +49,6 @@ var ErrNotFound = errors.New("not found")
 // ErrStale marks a 412: the object changed since it was observed. The next
 // reconcile observes it again.
 var ErrStale = errors.New("the object changed on the server since it was observed; it is observed again")
-
-// APIError is a problem response of the server.
-type APIError struct {
-	Status        int
-	Code          string
-	Title, Detail string
-}
-
-func (e *APIError) Error() string {
-	msg := strings.TrimSpace(e.Title + " " + e.Detail)
-	if msg == "" {
-		msg = http.StatusText(e.Status)
-	}
-	if e.Code != "" {
-		return fmt.Sprintf("cloudipam: %d %s: %s", e.Status, e.Code, msg)
-	}
-	return fmt.Sprintf("cloudipam: %d: %s", e.Status, msg)
-}
 
 // IsNotFound reports whether err is a 404.
 func IsNotFound(err error) bool { return errors.Is(err, ErrNotFound) }
@@ -140,8 +121,17 @@ func (c *Client) send(ctx context.Context, method, path string, payload []byte, 
 		return result{err: err, duration: time.Since(start)}
 	}
 	defer func() { _ = resp.Body.Close() }()
-	r := result{status: resp.StatusCode, retryAfter: resp.Header.Get("Retry-After")}
-	r.answer, r.err = readBody(ctx, resp.Body, func(data []byte) error { return decode(resp.StatusCode, data, out) })
+	r := result{status: resp.StatusCode, retryAfter: resp.Header.Get("Retry-After"), duration: time.Since(start)}
+	if resp.StatusCode/100 == 3 {
+		r.answer = redirectError(resp, path)
+		return r
+	}
+	r.answer, r.err = readBody(ctx, resp.Body, func(data []byte) error {
+		if resp.StatusCode >= 300 {
+			data = bytes.ReplaceAll(data, []byte(c.token), []byte("(token)")) // errors end up in conditions and events
+		}
+		return decode(resp.StatusCode, data, out)
+	})
 	r.duration = time.Since(start)
 	return r
 }
@@ -191,19 +181,6 @@ func decode(status int, data []byte, out any) error {
 		return fmt.Errorf("decode cloudipam response: %w", err)
 	}
 	return nil
-}
-
-func apiError(status int, data []byte) error {
-	switch status {
-	case http.StatusNotFound:
-		return ErrNotFound
-	case http.StatusPreconditionFailed:
-		return ErrStale
-	}
-	e := &APIError{Status: status}
-	_ = json.Unmarshal(data, e) // problem+json: title, detail, code
-	e.Code, e.Title, e.Detail = shorten(e.Code), shorten(e.Title), shorten(e.Detail)
-	return e
 }
 
 // Get reads one object.

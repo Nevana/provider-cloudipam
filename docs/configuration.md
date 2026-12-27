@@ -23,7 +23,7 @@ spec:
 
 | Field | Meaning |
 | --- | --- |
-| `url` | Base URL, `http://` or `https://`. |
+| `url` | Base URL. Use `https://`: with `http://` the token crosses the network unencrypted. Redirects are an error, not followed. |
 | `credentials` | The token: `Secret` (`secretRef`), `Environment` (`env.name`) or `Filesystem` (`fs.path`). |
 | `tls.caCertSecretRef` | Secret key with the PEM of a private CA; added to the system roots. |
 | `tls.insecureSkipVerify` | Skip certificate checks. Exposes the token to anyone in the path; use a CA instead. |
