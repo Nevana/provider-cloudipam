@@ -25,6 +25,16 @@ type Meta struct {
 	UpdatedAt string `json:"updated_at"`
 }
 
+// Capacity counts the addresses of a block or stage. The counts are decimal
+// strings (IPv6-safe).
+type Capacity struct {
+	Total             string  `json:"total"`
+	Allocated         string  `json:"allocated"`
+	Available         string  `json:"available"`
+	Utilization       float64 `json:"utilization"`
+	LargestFreePrefix *int64  `json:"largest_free_prefix"`
+}
+
 // Org is /v1/orgs/{id}.
 type Org struct {
 	Meta
@@ -48,6 +58,7 @@ type Block struct {
 	Description        string            `json:"description"`
 	Labels             map[string]string `json:"labels"`
 	DeletionProtection bool              `json:"deletion_protection"`
+	Capacity           *Capacity         `json:"capacity"`
 }
 
 // Stage is /v1/stages/{id}.
@@ -61,6 +72,7 @@ type Stage struct {
 	Description        string            `json:"description"`
 	Labels             map[string]string `json:"labels"`
 	DeletionProtection bool              `json:"deletion_protection"`
+	Capacity           *Capacity         `json:"capacity"`
 }
 
 // Subnetwork is /v1/subnetworks/{id}.
@@ -185,3 +197,27 @@ type IdentityProvider struct {
 	SecretConfigured bool     `json:"secret_configured"`
 	RedirectURI      string   `json:"redirect_uri"`
 }
+
+// Identified is an object with an id assigned by the server.
+type Identified interface{ ExternalID() string }
+
+// ExternalID returns the id of the org.
+func (o *Org) ExternalID() string { return o.ID }
+
+// ExternalID returns the id of the block.
+func (o *Block) ExternalID() string { return o.ID }
+
+// ExternalID returns the id of the stage.
+func (o *Stage) ExternalID() string { return o.ID }
+
+// ExternalID returns the id of the subnetwork.
+func (o *Subnetwork) ExternalID() string { return o.ID }
+
+// ExternalID returns the id of the secondary range.
+func (o *SecondaryRange) ExternalID() string { return o.ID }
+
+// ExternalID returns the id of the group.
+func (g *Group) ExternalID() string { return g.ID }
+
+// ExternalID returns the id of the service account.
+func (a *ServiceAccount) ExternalID() string { return a.ID }

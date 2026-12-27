@@ -38,6 +38,8 @@ func SetupSecondaryRange(mgr ctrl.Manager, o mr.Options) error {
 	return mr.SetupGated(mgr, o, mr.Kind[*v1alpha1.SecondaryRange]{
 		GVK: v1alpha1.SecondaryRangeGroupVersionKind, GroupKind: v1alpha1.SecondaryRangeGroupKind,
 		Object: &v1alpha1.SecondaryRange{}, List: &v1alpha1.SecondaryRangeList{}, Deterministic: true,
+		Parent: &mr.ParentField[*v1alpha1.SecondaryRange]{Name: "subnetworkId",
+			Of: func(cr *v1alpha1.SecondaryRange) **string { return &cr.Spec.ForProvider.SubnetworkID }},
 		External: func(c *cloudipam.Client) managed.TypedExternalClient[*v1alpha1.SecondaryRange] {
 			return &secondaryRangeExternal{c: c}
 		},
@@ -51,10 +53,11 @@ type secondaryRangeExternal struct {
 
 func (e *secondaryRangeExternal) Observe(ctx context.Context, cr *v1alpha1.SecondaryRange) (managed.ExternalObservation, error) {
 	p := &cr.Spec.ForProvider
-	o, found, err := mr.Observe(ctx, e.c, cr, secondaryRangePath, func() (*cloudipam.SecondaryRange, error) {
-		return findChild(ctx, e.c, "/v1/subnetworks/%s/secondary-ranges", p.SubnetworkID, p.Name,
-			func(o *cloudipam.SecondaryRange) string { return o.Name })
-	})
+	o, found, err := observe(ctx, e.c, cr, secondaryRangePath, "ipam.secondaryRanges.get", "subnetwork",
+		parentOf(cr.Status.AtProvider.SubnetworkID, p.SubnetworkID), func() (*cloudipam.SecondaryRange, error) {
+			return findChild(ctx, e.c, "/v1/subnetworks/%s/secondary-ranges", p.SubnetworkID, p.Name,
+				func(o *cloudipam.SecondaryRange) string { return o.Name })
+		})
 	if err != nil {
 		return managed.ExternalObservation{}, errors.Wrap(err, "cannot observe secondary range")
 	}
@@ -81,9 +84,10 @@ func (e *secondaryRangeExternal) Observe(ctx context.Context, cr *v1alpha1.Secon
 func secondaryRangeDiff(cr *v1alpha1.SecondaryRange) *mr.Diff {
 	p, a := cr.Spec.ForProvider, cr.Status.AtProvider
 	d := mr.NewDiff()
+	d.Parent("subnetworkId", p.SubnetworkID, a.SubnetworkID)
 	d.Str("name", "name", p.Name, a.Name)
 	d.Str("kind", "kind", p.Kind, a.Kind)
-	d.Str("cidr", "cidr", p.CIDR, a.CIDR)
+	d.CIDR(p.CIDR, a.CIDR)
 	d.Str("description", "description", p.Description, a.Description)
 	d.Map("labels", "labels", p.Labels, a.Labels)
 	return d

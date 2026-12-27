@@ -38,6 +38,8 @@ func SetupSubnetwork(mgr ctrl.Manager, o mr.Options) error {
 	return mr.SetupGated(mgr, o, mr.Kind[*v1alpha1.Subnetwork]{
 		GVK: v1alpha1.SubnetworkGroupVersionKind, GroupKind: v1alpha1.SubnetworkGroupKind,
 		Object: &v1alpha1.Subnetwork{}, List: &v1alpha1.SubnetworkList{}, Deterministic: true,
+		Parent: &mr.ParentField[*v1alpha1.Subnetwork]{Name: "stageId",
+			Of: func(cr *v1alpha1.Subnetwork) **string { return &cr.Spec.ForProvider.StageID }},
 		External: func(c *cloudipam.Client) managed.TypedExternalClient[*v1alpha1.Subnetwork] {
 			return &subnetworkExternal{c: c}
 		},
@@ -51,9 +53,10 @@ type subnetworkExternal struct {
 
 func (e *subnetworkExternal) Observe(ctx context.Context, cr *v1alpha1.Subnetwork) (managed.ExternalObservation, error) {
 	p := &cr.Spec.ForProvider
-	o, found, err := mr.Observe(ctx, e.c, cr, subnetworkPath, func() (*cloudipam.Subnetwork, error) {
-		return findChild(ctx, e.c, "/v1/stages/%s/subnetworks", p.StageID, p.Name, func(o *cloudipam.Subnetwork) string { return o.Name })
-	})
+	o, found, err := observe(ctx, e.c, cr, subnetworkPath, "ipam.subnetworks.get", "stage",
+		parentOf(cr.Status.AtProvider.StageID, p.StageID), func() (*cloudipam.Subnetwork, error) {
+			return findChild(ctx, e.c, "/v1/stages/%s/subnetworks", p.StageID, p.Name, func(o *cloudipam.Subnetwork) string { return o.Name })
+		})
 	if err != nil {
 		return managed.ExternalObservation{}, errors.Wrap(err, "cannot observe subnetwork")
 	}
@@ -86,9 +89,11 @@ func (e *subnetworkExternal) Observe(ctx context.Context, cr *v1alpha1.Subnetwor
 func subnetworkDiff(cr *v1alpha1.Subnetwork) *mr.Diff {
 	p, a := cr.Spec.ForProvider, cr.Status.AtProvider
 	d := mr.NewDiff()
+	d.Parent("stageId", p.StageID, a.StageID)
 	d.Str("name", "name", p.Name, a.Name)
 	d.Str("subnetType", "subnet_type", p.SubnetType, a.SubnetType)
-	d.Str("cidr", "cidr", p.CIDR, a.CIDR)
+	d.CIDR(p.CIDR, a.CIDR)
+	d.PrefixLength(p.PrefixLength, a.CIDR)
 	d.Str("description", "description", p.Description, a.Description)
 	d.Map("labels", "labels", p.Labels, a.Labels)
 	// An empty region or cloudRef clears the value (JSON null).

@@ -13,6 +13,9 @@ external name into the field, for example the org's UUID into `orgId`. The child
 free range on create; it shows in `status.atProvider.cidr` and stays out of the spec. `prefixLength` cannot change
 afterwards; `cidr` changes in place (the server refuses one that would orphan a child or overlap a sibling).
 
+Blocks and stages show how full they are in `status.atProvider.capacity`, and in the column `USED` of `kubectl get`
+(`0.25` is 25 %).
+
 ## Drift and late initialization
 
 Every poll (`--poll`, default 1m) compares the fields you set with the server and patches the differences, guarded by
@@ -20,11 +23,31 @@ the object's revision (`If-Match`): a change made meanwhile by someone else is n
 poll sees it. Fields you leave out are not managed; values the server chose are copied into the spec (late
 initialization) so later changes on the server show as drift.
 
-## Finding objects again
+## Changes that cannot be applied
 
-The hierarchy, groups and service accounts are looked up by name within their parent when the external name is
-missing, so a create that was interrupted before the UUID was saved is picked up instead of failing with "name taken".
-Several matches are an error, never a guess.
+An object cannot move to another parent, and `prefixLength` only counts on create. When the spec asks for either, the
+managed resource shows `Synced=False` and names the field; the object stays as it is. Undo the change, or delete the
+managed resource and create it again.
+
+## Existing objects
+
+The provider does not take over an object that has the name you ask for. The managed resource shows `Synced=False` with
+the id of the existing object. Set the annotation `crossplane.io/external-name` to that id to manage it. From then on
+its fields follow the spec, and deleting the managed resource deletes it.
+
+Catalog entries, roles and identity providers are different: their external name is `metadata.name`, so an existing
+entry with that name is managed right away. Use `managementPolicies: ["Observe"]` to only read it.
+
+When a create was interrupted or its answer got lost, the provider looks the object up by name within its parent and
+goes on with it. The annotation `cloudipam.dev/create-unconfirmed` marks such a create until the object is found. This
+needs a name known in advance, so a `Stage` without `name` takes `metadata.name`.
+
+## Objects deleted elsewhere
+
+An object that was deleted on the server is created again. For tokens without super admin rights the server does not
+say whether an object is missing or not allowed (`403`). The provider then checks its permission on the parent: with
+it, the object is gone; without it, the error stays and nothing is created. A `403` on an `Org` can only be told apart
+with a role on the root.
 
 ## Observe only
 

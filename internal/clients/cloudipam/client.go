@@ -112,7 +112,10 @@ type result struct {
 
 func (r result) error() error {
 	if r.err != nil {
-		return r.err
+		return &unconfirmedError{r.err}
+	}
+	if r.answer != nil && r.status < 300 {
+		return &unconfirmedError{r.answer}
 	}
 	return r.answer
 }

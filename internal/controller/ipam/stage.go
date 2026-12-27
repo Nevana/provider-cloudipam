@@ -19,6 +19,7 @@ package ipam
 import (
 	"context"
 	"net/http"
+	"regexp"
 
 	"github.com/crossplane/crossplane-runtime/v2/pkg/errors"
 	"github.com/crossplane/crossplane-runtime/v2/pkg/meta"
@@ -37,11 +38,22 @@ const stagePath = "/v1/stages/%s"
 func SetupStage(mgr ctrl.Manager, o mr.Options) error {
 	return mr.SetupGated(mgr, o, mr.Kind[*v1alpha1.Stage]{
 		GVK: v1alpha1.StageGroupVersionKind, GroupKind: v1alpha1.StageGroupKind,
-		Object: &v1alpha1.Stage{}, List: &v1alpha1.StageList{},
-		// A stage without a name gets one from the server, so it cannot always be found again.
-		Deterministic: false,
-		External:      func(c *cloudipam.Client) managed.TypedExternalClient[*v1alpha1.Stage] { return &stageExternal{c: c} },
+		Object: &v1alpha1.Stage{}, List: &v1alpha1.StageList{}, Deterministic: true,
+		Parent: &mr.ParentField[*v1alpha1.Stage]{Name: "blockId",
+			Of: func(cr *v1alpha1.Stage) **string { return &cr.Spec.ForProvider.BlockID }},
+		External: func(c *cloudipam.Client) managed.TypedExternalClient[*v1alpha1.Stage] { return &stageExternal{c: c} },
 	})
+}
+
+var slug = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$`)
+
+// stageName defaults to metadata.name. The server could pick a name, too, but
+// a stage without a known name cannot be found again after a lost answer.
+func stageName(cr *v1alpha1.Stage) *string {
+	if n := cr.Spec.ForProvider.Name; n != nil {
+		return n
+	}
+	return &cr.Name
 }
 
 type stageExternal struct {
@@ -51,9 +63,10 @@ type stageExternal struct {
 
 func (e *stageExternal) Observe(ctx context.Context, cr *v1alpha1.Stage) (managed.ExternalObservation, error) {
 	p := &cr.Spec.ForProvider
-	o, found, err := mr.Observe(ctx, e.c, cr, stagePath, func() (*cloudipam.Stage, error) {
-		return findChild(ctx, e.c, "/v1/blocks/%s/stages", p.BlockID, p.Name, func(o *cloudipam.Stage) string { return o.Name })
-	})
+	o, found, err := observe(ctx, e.c, cr, stagePath, "ipam.stages.get", "block",
+		parentOf(cr.Status.AtProvider.BlockID, p.BlockID), func() (*cloudipam.Stage, error) {
+			return findChild(ctx, e.c, "/v1/blocks/%s/stages", p.BlockID, stageName(cr), func(o *cloudipam.Stage) string { return o.Name })
+		})
 	if err != nil {
 		return managed.ExternalObservation{}, errors.Wrap(err, "cannot observe stage")
 	}
@@ -65,7 +78,7 @@ func (e *stageExternal) Observe(ctx context.Context, cr *v1alpha1.Stage) (manage
 	}
 	cr.Status.AtProvider = v1alpha1.StageObservation{
 		Meta: meta2(o.ID, o.Meta), BlockID: o.BlockID, Name: o.Name, StageType: o.StageType, CIDR: o.CIDR,
-		Description: o.Description, Labels: o.Labels, DeletionProtection: o.DeletionProtection,
+		Description: o.Description, Labels: o.Labels, DeletionProtection: o.DeletionProtection, Capacity: capacity(o.Capacity),
 	}
 	li := mr.Any(
 		mr.LateInitStr(&p.BlockID, o.BlockID), mr.LateInitStr(&p.Name, o.Name), mr.LateInitStr(&p.StageType, o.StageType),
@@ -84,9 +97,11 @@ func (e *stageExternal) Observe(ctx context.Context, cr *v1alpha1.Stage) (manage
 func stageDiff(cr *v1alpha1.Stage) *mr.Diff {
 	p, a := cr.Spec.ForProvider, cr.Status.AtProvider
 	d := mr.NewDiff()
+	d.Parent("blockId", p.BlockID, a.BlockID)
 	d.Str("name", "name", p.Name, a.Name)
 	d.Str("stageType", "stage_type", p.StageType, a.StageType)
-	d.Str("cidr", "cidr", p.CIDR, a.CIDR)
+	d.CIDR(p.CIDR, a.CIDR)
+	d.PrefixLength(p.PrefixLength, a.CIDR)
 	d.Str("description", "description", p.Description, a.Description)
 	d.Map("labels", "labels", p.Labels, a.Labels)
 	d.Bool("deletionProtection", "deletion_protection", p.DeletionProtection, a.DeletionProtection)
@@ -101,8 +116,11 @@ func (e *stageExternal) Create(ctx context.Context, cr *v1alpha1.Stage) (managed
 	if p.CIDR == nil && p.PrefixLength == nil {
 		return managed.ExternalCreation{}, errors.New("set spec.forProvider.cidr or spec.forProvider.prefixLength")
 	}
-	body := map[string]any{"stage_type": mr.Deref(p.StageType)}
-	mr.Put(body, "name", p.Name)
+	name := *stageName(cr)
+	if !slug.MatchString(name) {
+		return managed.ExternalCreation{}, errors.Errorf("metadata.name %q is not a valid stage name; set spec.forProvider.name", name)
+	}
+	body := map[string]any{"name": name, "stage_type": mr.Deref(p.StageType)}
 	mr.Put(body, "cidr", p.CIDR)
 	mr.Put(body, "prefix_length", p.PrefixLength)
 	mr.Put(body, "description", p.Description)

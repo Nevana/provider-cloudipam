@@ -4,11 +4,12 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 gen=hack/mrtype.sh
 cidr='// +kubebuilder:printcolumn:name="CIDR",type="string",JSONPath=".status.atProvider.cidr"'
+used='// +kubebuilder:printcolumn:name="USED",type="string",JSONPath=".status.atProvider.capacity.utilization"'
 
 d=apis/ipam/v1alpha1
 REQ="name hyperscaler+" $gen $d Org "the top level of the address hierarchy: an organization that owns blocks."
-REQ="orgId+ name cidr" $gen $d Block "an address block of an org." "$cidr"
-REQ="blockId+ stageType+" $gen $d Stage "a stage, for example prod, carved out of a block." "$cidr"
+REQ="orgId+ name cidr" $gen $d Block "an address block of an org." "$cidr" "$used"
+REQ="blockId+ stageType+" $gen $d Stage "a stage, for example prod, carved out of a block." "$cidr" "$used"
 REQ="stageId+ name subnetType+" $gen $d Subnetwork "a subnetwork allocated from a stage." "$cidr"
 REQ="subnetworkId+ name kind cidr" $gen $d SecondaryRange "a secondary range of a subnetwork, for example for pods or services." "$cidr"
 
