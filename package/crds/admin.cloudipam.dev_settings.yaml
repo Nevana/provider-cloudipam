@@ -61,7 +61,8 @@ spec:
                 description: |-
                   SettingsParameters are the global settings to manage. A setting left unset
                   is not managed: it keeps the server's value and is copied into the spec
-                  (late initialization). Settings fixed by the deployment
+                  (late initialization). An empty text clears alertmanagerUrl, elasticUrl,
+                  elasticApiKeyEnv, splunkHecUrl, splunkTokenEnv and splunkIndex. Settings fixed by the deployment
                   (IPAM_MANAGED_SETTINGS) cannot be changed. Webhooks are not managed here.
                   Create at most one Settings object per server; it needs an admin token.
                 properties:
@@ -89,6 +90,53 @@ spec:
                     format: int64
                     minimum: 0
                     type: integer
+                  dashboardDefaultLayout:
+                    description: |-
+                      DashboardDefaultLayout is the dashboard of users who have not arranged
+                      their own; an empty list is the built-in one.
+                    items:
+                      description: DashboardPanel is one panel on the dashboard, a
+                        grid of 12 columns.
+                      properties:
+                        h:
+                          description: H is the height in rows.
+                          format: int64
+                          maximum: 100
+                          minimum: 1
+                          type: integer
+                        panel:
+                          description: Panel is the name of the panel, for example
+                            "Total capacity".
+                          maxLength: 64
+                          minLength: 1
+                          type: string
+                        w:
+                          description: W is the width in columns.
+                          format: int64
+                          maximum: 12
+                          minimum: 1
+                          type: integer
+                        x:
+                          description: X is the column of the left edge.
+                          format: int64
+                          maximum: 11
+                          minimum: 0
+                          type: integer
+                        "y":
+                          description: Y is the row of the top edge.
+                          format: int64
+                          maximum: 1000
+                          minimum: 0
+                          type: integer
+                      required:
+                      - h
+                      - panel
+                      - w
+                      - x
+                      - "y"
+                      type: object
+                    maxItems: 32
+                    type: array
                   elasticApiKeyEnv:
                     description: |-
                       ElasticAPIKeyEnv names the server variable holding the Elastic API key
@@ -96,11 +144,20 @@ spec:
                     type: string
                   elasticIndex:
                     description: ElasticIndex is the Elastic index or data stream.
+                    minLength: 1
                     type: string
                   elasticUrl:
                     description: ElasticURL is the base URL of Elasticsearch for the
                       audit log export.
                     type: string
+                  inviteValidHours:
+                    description: |-
+                      InviteValidHours is how long a mailed invitation is valid. It needs a
+                      cloudipam after 0.1.0-alpha.5.
+                    format: int64
+                    maximum: 720
+                    minimum: 1
+                    type: integer
                   logExportBatchSize:
                     description: LogExportBatchSize is the number of audit events
                       per request to a sink.
@@ -134,6 +191,7 @@ spec:
                     type: string
                   splunkSourcetype:
                     description: SplunkSourcetype is the Splunk sourcetype.
+                    minLength: 1
                     type: string
                   splunkTokenEnv:
                     description: |-

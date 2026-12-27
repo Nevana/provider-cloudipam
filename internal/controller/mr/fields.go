@@ -128,6 +128,14 @@ func (d *Diff) Map(field, jsonName string, want, got map[string]string) {
 	}
 }
 
+// JSON adds a value that the caller found to differ; clear sends null.
+func (d *Diff) JSON(field, jsonName string, v any, clearIt bool) {
+	if clearIt {
+		v = nil
+	}
+	d.add(field, jsonName, v)
+}
+
 // Set compares a list without regard to order or duplicates.
 func (d *Diff) Set(field, jsonName string, want, got []string) {
 	if want != nil && !SameSet(want, got) {
