@@ -92,6 +92,7 @@ func New(cfg Config, log logging.Logger) (*Client, error) {
 // connection pool; a CA is added to the system roots.
 func transport(caPEM []byte, insecure bool) (http.RoundTripper, error) {
 	tr := http.DefaultTransport.(*http.Transport).Clone() //nolint:forcetypeassert // the default is an *http.Transport
+	tr.MaxResponseHeaderBytes = maxHeader
 	switch {
 	case insecure && len(caPEM) > 0:
 		return nil, errors.New("insecureSkipVerify cannot be combined with a CA certificate")
@@ -152,7 +153,7 @@ func CheckServer(ctx context.Context, c *Client) error {
 		return fmt.Errorf("cloudipam rejected the token: %w", err)
 	}
 	if v, ok := ParseVersion(health.Version); ok && older(v, MinServerVersion) {
-		return fmt.Errorf("cloudipam %s is older than %d.%d.%d, the minimum this provider needs", health.Version,
+		return fmt.Errorf("cloudipam %.40s is older than %d.%d.%d, the minimum this provider needs", health.Version,
 			MinServerVersion[0], MinServerVersion[1], MinServerVersion[2])
 	}
 	return nil
