@@ -153,7 +153,7 @@ spec:
                   inviteValidHours:
                     description: |-
                       InviteValidHours is how long a mailed invitation is valid. It needs a
-                      cloudipam after 0.1.0-alpha.5.
+                      cloudipam 0.1.0-alpha.6 or newer.
                     format: int64
                     maximum: 720
                     minimum: 1
