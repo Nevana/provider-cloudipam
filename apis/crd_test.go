@@ -133,6 +133,10 @@ func TestCRDValidation(t *testing.T) {
 			"set exactly one of serviceAccountId"},
 		{"settings threshold", obj("admin.cloudipam.dev/v1alpha1", "Settings", "default", map[string]any{"forProvider": map[string]any{
 			"utilizationWarningThreshold": "80%"}}), "utilizationWarningThreshold"},
+		{"empty elastic index", obj("admin.cloudipam.dev/v1alpha1", "Settings", "index", map[string]any{"forProvider": map[string]any{
+			"elasticIndex": ""}}), "elasticIndex"},
+		{"cleared settings", obj("admin.cloudipam.dev/v1alpha1", "Settings", "cleared", map[string]any{"forProvider": map[string]any{
+			"alertmanagerUrl": "", "dashboardDefaultLayout": []any{}}}), ""},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

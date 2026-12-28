@@ -61,6 +61,14 @@ Deleting a managed resource deletes the object. `recursiveDelete: true` on orgs,
 children; without it the server refuses while children exist. `deletionProtection: true` makes the server refuse.
 Deleting `Settings` leaves the server's settings as they are.
 
+## Settings
+
+Settings left out of `Settings` are not managed and keep the server's value; removing one from the spec does not reset
+it. An empty text clears `alertmanagerUrl`, `elasticUrl`, `elasticApiKeyEnv`, `splunkHecUrl`, `splunkTokenEnv` and
+`splunkIndex`, for example to switch off the export of the audit log. An empty `dashboardDefaultLayout` restores the
+built-in dashboard. A setting that the server does not return is an error: the token needs super admin rights, or the
+server is too old for it.
+
 ## Secrets
 
 A `ServiceAccountToken` writes the token and the server URL to the Secret named in `spec.writeConnectionSecretToRef`

@@ -161,7 +161,7 @@ func TestProvider(t *testing.T) {
 		ManagedResourceSpec: xpv2.ManagedResourceSpec{ProviderConfigReference: pc, WriteConnectionSecretToReference: &xpv2.LocalSecretReference{Name: "sa-token"}},
 		ForProvider:         iamv1alpha1.ServiceAccountTokenParameters{ServiceAccountIDRef: ref("sa"), Name: ptr("e2e"), ExpiresInDays: ptr[int64](1)}}}
 	settings := &adminv1alpha1.Settings{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: "settings"}, Spec: adminv1alpha1.SettingsSpec{ManagedResourceSpec: mrSpec(),
-		ForProvider: adminv1alpha1.SettingsParameters{TrashRetentionDays: ptr[int64](7)}}}
+		ForProvider: adminv1alpha1.SettingsParameters{TrashRetentionDays: ptr[int64](7), AlertmanagerURL: ptr("https://alerts.example.com")}}}
 
 	person := &iamv1alpha1.User{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: "admin"}, Spec: iamv1alpha1.UserSpec{ // only observed
 		ManagedResourceSpec: xpv2.ManagedResourceSpec{ProviderConfigReference: pc, ManagementPolicies: xpv2.ManagementPolicies{xpv2.ManagementActionObserve}},
@@ -241,6 +241,19 @@ func TestProvider(t *testing.T) {
 	})
 
 	checkOwner(ctx, t, kube, admin, url, suffix)
+
+	// An empty text clears a setting.
+	if err := kube.Get(ctx, client.ObjectKeyFromObject(settings), settings); err != nil {
+		t.Fatal(err)
+	}
+	settings.Spec.ForProvider.AlertmanagerURL = ptr("")
+	if err := kube.Update(ctx, settings); err != nil {
+		t.Fatal(err)
+	}
+	eventually(ctx, t, "the Alertmanager is cleared", func() bool {
+		o, err := cloudipam.Get[map[string]any](ctx, admin, "/v1/settings")
+		return err == nil && (*o)["alertmanager_url"] == nil
+	})
 
 	// Everything is deleted on the server, except what was only observed.
 	for i := len(all) - 1; i >= 0; i-- {
