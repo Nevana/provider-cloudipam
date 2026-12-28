@@ -17,13 +17,13 @@ BREAKING CHANGES:
 FEATURES:
 
 * `IAMMember` grants one role to one service account, group or user on one node.
-* `User` creates or finds a user; `Group` can name users in `memberRefs`. Creating a local user needs the cloudipam
-  release after 0.1.0-alpha.5.
+* `User` creates or finds a user; `Group` can name users in `memberRefs`. Creating a local user needs cloudipam
+  0.1.0-alpha.6 or newer.
 * `Group` has `mappings` from groups of an identity provider.
 * `IdentityProvider` supports all kinds of the server: `okta`, `auth0`, `keycloak`, `oidc` and `gitlab` are new.
 * `ServiceAccountToken` has `renewBeforeDays`, which replaces a token before it expires.
 * Blocks and stages show how full they are in `status.atProvider.capacity` and in the column `USED`.
-* `Settings` has `inviteValidHours` (needs the cloudipam release after 0.1.0-alpha.5) and `dashboardDefaultLayout`.
+* `Settings` has `inviteValidHours` (needs cloudipam 0.1.0-alpha.6 or newer) and `dashboardDefaultLayout`.
 
 ENHANCEMENTS:
 

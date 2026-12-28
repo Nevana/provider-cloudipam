@@ -59,7 +59,7 @@ type SettingsParameters struct {
 	CapacityExhaustionAlertDays *int64 `json:"capacityExhaustionAlertDays,omitempty"`
 
 	// InviteValidHours is how long a mailed invitation is valid. It needs a
-	// cloudipam after 0.1.0-alpha.5.
+	// cloudipam 0.1.0-alpha.6 or newer.
 	// +kubebuilder:validation:Minimum=1
 	// +kubebuilder:validation:Maximum=720
 	// +optional
