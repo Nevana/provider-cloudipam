@@ -88,6 +88,18 @@ cosign verify ghcr.io/nevana/provider-cloudipam:0.1.0-alpha.2 \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
+Releases after 0.1.0-alpha.2 also carry a build provenance, which names the commit and the workflow run, and an SBOM
+in CycloneDX format. Check them with the [GitHub CLI](https://cli.github.com) and the version you installed:
+
+```sh
+version=<version>
+gh attestation verify "oci://ghcr.io/nevana/provider-cloudipam:$version" --repo Nevana/provider-cloudipam
+
+# The SBOM: every Go module in the provider
+gh attestation verify "oci://ghcr.io/nevana/provider-cloudipam:$version" --repo Nevana/provider-cloudipam \
+  --predicate-type https://cyclonedx.org/bom --format json --jq '.[0].verificationResult.statement.predicate'
+```
+
 ## Build the package from source
 
 You need Go and Docker. Replace `registry.example.com/provider-cloudipam` with a repository your cluster can pull from:

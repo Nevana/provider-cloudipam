@@ -1,20 +1,22 @@
 name: release
 
 # A MAJOR.MINOR.PATCH tag, without a v, builds the runtime image for linux/amd64 and linux/arm64, embeds it into
-# one Crossplane package per platform, pushes the multi-platform package to ghcr.io and signs it
-# with cosign (keyless, GitHub OIDC).
+# one Crossplane package per platform, pushes the multi-platform package to ghcr.io, signs it
+# with cosign (keyless, GitHub OIDC) and attests its build provenance and SBOM.
 on:
   push:
     tags: ["[0-9]+.[0-9]+.[0-9]+*"]
 
-permissions:
-  contents: write
-  packages: write
-  id-token: write # cosign keyless signing
+permissions: {}
 
 jobs:
-  release:
+  package:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      id-token: write # cosign and the attestations sign keyless
+      attestations: write
     env:
       PACKAGE: ghcr.io/nevana/provider-cloudipam
       IMAGE: ghcr.io/nevana/provider-cloudipam-controller
@@ -27,6 +29,7 @@ jobs:
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
       - name: Build and push
+        id: push
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -44,6 +47,32 @@ jobs:
           digest=$(docker buildx imagetools inspect "$PACKAGE:$version" --format '{{json .Manifest.Digest}}' | tr -d '"')
           cosign sign --yes "$PACKAGE@$digest"
           echo "Pushed and signed $PACKAGE:$version ($digest)" >> "$GITHUB_STEP_SUMMARY"
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          make sbom VERSION="$version" PLATFORM=linux/amd64 IMAGE="$IMAGE-amd64"
+      - name: Attest the provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ env.PACKAGE }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true
+          create-storage-record: false # only for repositories of an organization
+      - name: Attest the SBOM
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ env.PACKAGE }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          sbom-path: _output/provider-cloudipam-${{ github.ref_name }}.cdx.json
+          push-to-registry: true
+          create-storage-record: false
+
+  release:
+    # The only job that may write to the repository. It builds nothing.
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: GitHub release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
