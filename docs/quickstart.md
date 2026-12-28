@@ -53,7 +53,9 @@ kubectl wait provider.pkg/provider-cloudipam --for=condition=Healthy --timeout=3
          key: token
    ```
 
-[Configuration](configuration.md) covers private CAs, timeouts and a token per namespace.
+Every namespace of the cluster can use this config and its token. When several teams share the cluster, read
+[Separate teams](configuration.md#separate-teams) first. [Configuration](configuration.md) also covers private CAs and
+timeouts.
 
 ## Allocate a subnetwork
 

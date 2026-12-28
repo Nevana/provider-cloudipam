@@ -1,0 +1,14 @@
+# A team takes a subnetwork from a stage that the platform team manages in another namespace.
+apiVersion: ipam.cloudipam.dev/v1alpha1
+kind: Subnetwork
+metadata:
+  name: checkout
+  namespace: team-a
+spec:
+  forProvider:
+    stageIdRef:
+      name: prod
+      namespace: platform
+    name: checkout
+    subnetType: internal
+    prefixLength: 24
