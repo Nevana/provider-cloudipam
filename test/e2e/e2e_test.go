@@ -163,7 +163,20 @@ func TestProvider(t *testing.T) {
 	settings := &adminv1alpha1.Settings{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: "settings"}, Spec: adminv1alpha1.SettingsSpec{ManagedResourceSpec: mrSpec(),
 		ForProvider: adminv1alpha1.SettingsParameters{TrashRetentionDays: ptr[int64](7), AlertmanagerURL: ptr("https://alerts.example.com")}}}
 
-	all := []client.Object{aws, stageType, org, block, stage, subnet, secondary, role, group, sa, tokenMR, settings}
+	person := &iamv1alpha1.User{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: "admin"}, Spec: iamv1alpha1.UserSpec{ // only observed
+		ManagedResourceSpec: xpv2.ManagedResourceSpec{ProviderConfigReference: pc, ManagementPolicies: xpv2.ManagementPolicies{xpv2.ManagementActionObserve}},
+		ForProvider:         iamv1alpha1.UserParameters{Email: ptr("admin@example.com")}}}
+	group.Spec.ForProvider.MemberRefs = []xpv2.NamespacedReference{*ref("admin")}
+	okta := &iamv1alpha1.IdentityProvider{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: "okta-" + suffix}, Spec: iamv1alpha1.IdentityProviderSpec{
+		ManagedResourceSpec: mrSpec(), ForProvider: iamv1alpha1.IdentityProviderParameters{Kind: ptr("okta"), DisplayName: ptr("Okta"),
+			Issuer: ptr("https://example.okta.com"), ClientID: ptr("x"), ClientSecretEnv: ptr("IPAM_OIDC_OKTA_SECRET"), Enabled: ptr(false)}}}
+	group.Spec.ForProvider.Mappings = []iamv1alpha1.GroupMapping{{ProviderRef: ref(okta.Name), ExternalGroup: "netops"}}
+	viewer := &iamv1alpha1.IAMMember{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: "group-views"}, Spec: iamv1alpha1.IAMMemberSpec{
+		ManagedResourceSpec: mrSpec(), ForProvider: iamv1alpha1.IAMMemberParameters{StageIDRef: ref("stage"), Role: ptr("roles/ipam.viewer"), GroupIDRef: ref("group")}}}
+	custom := &iamv1alpha1.IAMMember{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: "sa-has-role"}, Spec: iamv1alpha1.IAMMemberSpec{
+		ManagedResourceSpec: mrSpec(), ForProvider: iamv1alpha1.IAMMemberParameters{StageIDRef: ref("stage"), RoleRef: ref(role.Name), ServiceAccountIDRef: ref("sa")}}}
+
+	all := []client.Object{aws, stageType, org, block, stage, subnet, secondary, role, person, okta, group, sa, tokenMR, viewer, custom, settings}
 	for _, o := range all {
 		must(o)
 	}
@@ -192,6 +205,25 @@ func TestProvider(t *testing.T) {
 	}
 	if err := api.Do(ctx, http.MethodGet, "/v1/auth/me", nil, 0, nil); err != nil {
 		t.Errorf("the published token does not work: %v", err)
+	}
+
+	// The grant of the custom role works for the service account.
+	if _, err := cloudipam.Get[cloudipam.Subnetwork](ctx, api, cloudipam.Path("/v1/subnetworks/%s", subnet.Status.AtProvider.ID)); err != nil {
+		t.Errorf("the service account cannot read the subnetwork: %v", err)
+	}
+
+	// A deleted connection Secret gets a new token; the old one stops working.
+	if err := kube.Delete(ctx, sec); err != nil {
+		t.Fatal(err)
+	}
+	old := string(sec.Data["token"])
+	eventually(ctx, t, "a new token in the connection Secret", func() bool {
+		sec = &corev1.Secret{}
+		_ = kube.Get(ctx, client.ObjectKey{Namespace: ns, Name: "sa-token"}, sec)
+		return len(sec.Data["token"]) > 0 && string(sec.Data["token"]) != old
+	})
+	if err := api.Do(ctx, http.MethodGet, "/v1/auth/me", nil, 0, nil); err == nil {
+		t.Error("the lost token still works")
 	}
 
 	// A change to the spec reaches the server.

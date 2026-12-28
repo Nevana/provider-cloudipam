@@ -18,6 +18,7 @@ package apis_test
 
 import (
 	"context"
+	"maps"
 	"os"
 	"path/filepath"
 	"strings"
@@ -30,6 +31,8 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/envtest"
 	"sigs.k8s.io/yaml"
+
+	iamv1alpha1 "github.com/Nevana/provider-cloudipam/apis/iam/v1alpha1"
 )
 
 // TestCRDValidation installs the CRDs into a real API server and checks the
@@ -45,6 +48,9 @@ func TestCRDValidation(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() { _ = env.Stop() }()
+	if err := iamv1alpha1.SchemeBuilder.AddToScheme(scheme.Scheme); err != nil {
+		t.Fatal(err)
+	}
 	kube, err := client.New(cfg, client.Options{Scheme: scheme.Scheme})
 	if err != nil {
 		t.Fatal(err)
@@ -65,6 +71,17 @@ func TestCRDValidation(t *testing.T) {
 	const ipam = "ipam.cloudipam.dev/v1alpha1"
 	const pcv = "cloudipam.dev/v1alpha1"
 	secretCreds := map[string]any{"source": "Secret", "secretRef": map[string]any{"namespace": "team-a", "name": "s", "key": "token"}}
+	const iam = "iam.cloudipam.dev/v1alpha1"
+	secretRef := map[string]any{"name": "s"}
+	idp := func(kind string, more map[string]any) map[string]any {
+		p := map[string]any{"kind": kind, "displayName": kind, "clientId": "c", "clientSecretEnv": "IPAM_OIDC_SECRET"}
+		maps.Copy(p, more)
+		return map[string]any{"forProvider": p}
+	}
+	grant := func(p map[string]any) map[string]any {
+		p["role"] = "roles/ipam.viewer"
+		return map[string]any{"forProvider": p}
+	}
 	envCreds := map[string]any{"source": "Environment", "env": map[string]any{"name": "IPAM_TOKEN"}}
 
 	cases := []struct {
@@ -92,8 +109,28 @@ func TestCRDValidation(t *testing.T) {
 			"tls": map[string]any{"insecureSkipVerify": true, "caCertSecretRef": map[string]any{"namespace": "a", "name": "b", "key": "c"}}}),
 			"cannot be combined"},
 		{"url scheme", obj(pcv, "ClusterProviderConfig", "c3", map[string]any{"url": "ipam.example.com", "credentials": envCreds}), "spec.url"},
-		{"token fields", obj("iam.cloudipam.dev/v1alpha1", "ServiceAccountToken", "t1", map[string]any{"forProvider": map[string]any{
-			"serviceAccountId": "x", "name": "ci", "expiresInDays": 30}}), ""},
+		{"token fields", obj(iam, "ServiceAccountToken", "t1", map[string]any{"forProvider": map[string]any{
+			"serviceAccountId": "x", "name": "ci", "expiresInDays": 30, "renewBeforeDays": 29}, "writeConnectionSecretToRef": secretRef}), ""},
+		{"token without connection secret", obj(iam, "ServiceAccountToken", "t2", map[string]any{"forProvider": map[string]any{
+			"serviceAccountId": "x", "name": "ci"}}), "spec.writeConnectionSecretToRef is required"},
+		{"observed token", obj(iam, "ServiceAccountToken", "t3", map[string]any{"managementPolicies": []any{"Observe"},
+			"forProvider": map[string]any{"serviceAccountId": "x"}}), ""},
+		{"token renewed at once", obj(iam, "ServiceAccountToken", "t4", map[string]any{"forProvider": map[string]any{
+			"serviceAccountId": "x", "name": "ci", "renewBeforeDays": 90}, "writeConnectionSecretToRef": secretRef}), "renewBeforeDays must be smaller"},
+		{"okta without issuer", obj(iam, "IdentityProvider", "okta", idp("okta", nil)), "issuer is required"},
+		{"okta", obj(iam, "IdentityProvider", "okta", idp("okta", map[string]any{"issuer": "https://x.okta.com"})), ""},
+		{"entra without tenant", obj(iam, "IdentityProvider", "entra", idp("entra", nil)), "tenantId is required"},
+		{"gitlab", obj(iam, "IdentityProvider", "gitlab", idp("gitlab", nil)), ""},
+		{"observed keycloak", obj(iam, "IdentityProvider", "keycloak", map[string]any{"managementPolicies": []any{"Observe"},
+			"forProvider": map[string]any{"kind": "keycloak"}}), ""},
+		{"grant", obj(iam, "IAMMember", "g1", grant(map[string]any{"stageId": "x", "groupIdRef": map[string]any{"name": "g"}})), ""},
+		{"grant on root", obj(iam, "IAMMember", "g2", grant(map[string]any{"root": true, "userId": "u"})), ""},
+		{"grant on two nodes", obj(iam, "IAMMember", "g3", grant(map[string]any{"stageId": "x", "orgIdRef": map[string]any{"name": "o"}, "userId": "u"})),
+			"set exactly one of root"},
+		{"grant on nothing", obj(iam, "IAMMember", "g4", grant(map[string]any{"userId": "u"})), "set exactly one of root"},
+		{"grant to nobody", obj(iam, "IAMMember", "g5", grant(map[string]any{"stageId": "x"})), "set exactly one of serviceAccountId"},
+		{"grant to two members", obj(iam, "IAMMember", "g6", grant(map[string]any{"stageId": "x", "userId": "u", "groupId": "g"})),
+			"set exactly one of serviceAccountId"},
 		{"settings threshold", obj("admin.cloudipam.dev/v1alpha1", "Settings", "default", map[string]any{"forProvider": map[string]any{
 			"utilizationWarningThreshold": "80%"}}), "utilizationWarningThreshold"},
 		{"empty elastic index", obj("admin.cloudipam.dev/v1alpha1", "Settings", "index", map[string]any{"forProvider": map[string]any{
@@ -156,6 +193,18 @@ func TestCRDValidation(t *testing.T) {
 		_ = unstructured.SetNestedField(s.Object, "y", "spec", "forProvider", "blockId")
 		if err := kube.Update(ctx, s); err == nil || !strings.Contains(err.Error(), "blockId is immutable") {
 			t.Errorf("blockId changed: %v", err)
+		}
+	})
+
+	t.Run("empty lists", func(t *testing.T) { // they mean "remove all", so a write must keep them
+		g := &iamv1alpha1.Group{ObjectMeta: metav1.ObjectMeta{Namespace: "team-a", Name: "empty"}}
+		n := "empty"
+		g.Spec.ForProvider = iamv1alpha1.GroupParameters{Name: &n, Members: []string{}}
+		if err := kube.Create(ctx, g); err != nil {
+			t.Fatal(err)
+		}
+		if g.Spec.ForProvider.Members == nil || g.Spec.ForProvider.Mappings != nil {
+			t.Errorf("spec = %+v", g.Spec.ForProvider)
 		}
 	})
 

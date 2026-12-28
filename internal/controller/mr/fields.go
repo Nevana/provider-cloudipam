@@ -143,6 +143,9 @@ func (d *Diff) Set(field, jsonName string, want, got []string) {
 	}
 }
 
+// List adds a list that the caller found to differ.
+func (d *Diff) List(field, jsonName string, v any) { d.add(field, jsonName, v) }
+
 // SameSet reports whether a and b hold the same strings.
 func SameSet(a, b []string) bool { return slices.Equal(SortedSet(a), SortedSet(b)) }
 

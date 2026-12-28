@@ -1,0 +1,11 @@
+# Finds an existing user by address, to add it to a Group with memberRefs. Without
+# managementPolicies the user is created; a local user then gets an invitation by mail.
+apiVersion: iam.cloudipam.dev/v1alpha1
+kind: User
+metadata:
+  name: dana
+  namespace: platform
+spec:
+  managementPolicies: ["Observe"]
+  forProvider:
+    email: dana@example.com

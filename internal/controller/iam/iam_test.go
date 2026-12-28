@@ -18,6 +18,8 @@ package iam
 
 import (
 	"context"
+	"encoding/json"
+	"strings"
 	"testing"
 
 	"github.com/crossplane/crossplane-runtime/v2/pkg/meta"
@@ -73,6 +75,38 @@ func TestGroupKeepsSyncedMembers(t *testing.T) {
 	}
 }
 
+func TestGroupMappings(t *testing.T) {
+	f := fakeipam.New()
+	defer f.Close()
+	e := &groupExternal{c: mrtest.Client(t, f)}
+	cr := &v1alpha1.Group{Spec: v1alpha1.GroupSpec{ForProvider: v1alpha1.GroupParameters{Name: mrtest.Ptr("netops")}}}
+	a, b := v1alpha1.GroupMapping{Provider: mrtest.Ptr("entra"), ExternalGroup: "g1"}, v1alpha1.GroupMapping{Provider: mrtest.Ptr("google"), ExternalGroup: "g2"}
+	cr.Spec.ForProvider.Mappings = []v1alpha1.GroupMapping{a, b}
+	mrtest.Converge(t, e, cr)
+	id := meta.GetExternalName(cr)
+	want := []any{map[string]any{"provider": "entra", "external_group": "g1"}, map[string]any{"provider": "google", "external_group": "g2"}}
+	if d := cmp.Diff(want, f.Get("group", id)["mappings"]); d != "" {
+		t.Error(d)
+	}
+	for _, step := range []struct {
+		name     string
+		mappings []v1alpha1.GroupMapping
+		updates  int
+		left     int
+	}{{"other order", []v1alpha1.GroupMapping{b, a}, 0, 2}, {"one removed", []v1alpha1.GroupMapping{b}, 1, 1}, {"not managed", nil, 0, 1},
+		{"all removed", []v1alpha1.GroupMapping{}, 1, 0}} {
+		cr.Spec.ForProvider.Mappings = step.mappings
+		if r := mrtest.Converge(t, e, cr); r.Updates != step.updates || len(f.Get("group", id)["mappings"].([]any)) != step.left {
+			t.Errorf("%s: %+v, server %v", step.name, r, f.Get("group", id)["mappings"])
+		}
+	}
+	// The empty list survives a write of the managed resource.
+	data, err := json.Marshal(cr.Spec.ForProvider)
+	if err != nil || !strings.Contains(string(data), `"mappings":[]`) || strings.Contains(string(data), "members") {
+		t.Errorf("spec = %s, %v", data, err)
+	}
+}
+
 func TestServiceAccountAndToken(t *testing.T) {
 	f := fakeipam.New()
 	defer f.Close()
@@ -120,6 +154,10 @@ func TestIdentityProvider(t *testing.T) {
 		ClientID: mrtest.Ptr("ipam"), ClientSecretEnv: mrtest.Ptr("IPAM_OIDC_SSO_SECRET"), AllowedDomains: []string{"example.com"}}}}
 	meta.SetExternalName(cr, "sso")
 	mrtest.Converge(t, e, cr)
+	cr.Spec.ForProvider.AllowedDomains = []string{"Example.COM"}
+	if r := mrtest.Converge(t, e, cr); r.Updates != 0 {
+		t.Error("an upper-case domain caused an update")
+	}
 	o := f.Get("identity_provider", "sso")
 	if o["kind"] != "oidc" || o["tenant_id"] != nil {
 		t.Errorf("server object = %v", o)

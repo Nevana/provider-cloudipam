@@ -31,6 +31,8 @@ import (
 // +kubebuilder:validation:XValidation:rule="!('*' in self.managementPolicies || 'Create' in self.managementPolicies || 'Update' in self.managementPolicies) || has(self.forProvider.displayName)",message="spec.forProvider.displayName is a required parameter"
 // +kubebuilder:validation:XValidation:rule="!('*' in self.managementPolicies || 'Create' in self.managementPolicies || 'Update' in self.managementPolicies) || has(self.forProvider.clientId)",message="spec.forProvider.clientId is a required parameter"
 // +kubebuilder:validation:XValidation:rule="!('*' in self.managementPolicies || 'Create' in self.managementPolicies || 'Update' in self.managementPolicies) || has(self.forProvider.clientSecretEnv)",message="spec.forProvider.clientSecretEnv is a required parameter"
+// +kubebuilder:validation:XValidation:rule="!('*' in self.managementPolicies || 'Create' in self.managementPolicies || 'Update' in self.managementPolicies) || !(has(self.forProvider.kind) && self.forProvider.kind in ['okta', 'auth0', 'keycloak', 'oidc']) || has(self.forProvider.issuer)",message="spec.forProvider.issuer is required for okta, auth0, keycloak and oidc"
+// +kubebuilder:validation:XValidation:rule="!('*' in self.managementPolicies || 'Create' in self.managementPolicies || 'Update' in self.managementPolicies) || !(has(self.forProvider.kind) && self.forProvider.kind == 'entra') || has(self.forProvider.tenantId)",message="spec.forProvider.tenantId is required for entra"
 type IdentityProviderSpec struct {
 	xpv2.ManagedResourceSpec `json:",inline"`
 	ForProvider              IdentityProviderParameters `json:"forProvider"`
@@ -51,7 +53,7 @@ type IdentityProviderStatus struct {
 // +kubebuilder:printcolumn:name="AGE",type="date",JSONPath=".metadata.creationTimestamp"
 // +kubebuilder:resource:scope=Namespaced,categories={crossplane,managed,cloudipam}
 
-// A IdentityProvider is a sign-in provider (Google, Entra ID or generic OIDC). Its external name is the provider id and defaults to metadata.name.
+// A IdentityProvider is a sign-in provider, for example Google, Entra ID or Okta. Its external name is the provider id and defaults to metadata.name.
 type IdentityProvider struct {
 	metav1.TypeMeta   `json:",inline"`
 	metav1.ObjectMeta `json:"metadata,omitempty"`

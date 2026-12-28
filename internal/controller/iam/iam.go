@@ -15,8 +15,8 @@ limitations under the License.
 */
 
 // Package iam reconciles access control objects (/v1/iam/...): roles, groups,
-// service accounts, their tokens and identity providers. All of them need a
-// super admin token.
+// service accounts, their tokens, identity providers, users and grants. All of
+// them but the grants need a super admin token.
 package iam
 
 import (
@@ -37,6 +37,7 @@ import (
 
 // Setup adds the IAM controllers.
 func Setup(mgr ctrl.Manager, o mr.Options) error {
+	secrets := mgr.GetAPIReader() // not the cache: a stale read would replace a token that was just made
 	for _, err := range []error{
 		mr.SetupGated(mgr, o, mr.Kind[*v1alpha1.Role]{
 			GVK: v1alpha1.RoleGroupVersionKind, GroupKind: v1alpha1.RoleGroupKind,
@@ -58,11 +59,12 @@ func Setup(mgr ctrl.Manager, o mr.Options) error {
 		mr.SetupGated(mgr, o, mr.Kind[*v1alpha1.ServiceAccountToken]{
 			GVK: v1alpha1.ServiceAccountTokenGroupVersionKind, GroupKind: v1alpha1.ServiceAccountTokenGroupKind,
 			Object: &v1alpha1.ServiceAccountToken{}, List: &v1alpha1.ServiceAccountTokenList{},
-			// The secret is only returned on create. A create that may not have completed is
-			// not retried blindly: the reconciler stops and reports it instead.
-			Deterministic: false,
+			// A create that may not have completed is safe to retry: Create revokes the token it left behind.
+			Deterministic: true,
+			Parent: &mr.ParentField[*v1alpha1.ServiceAccountToken]{Name: "serviceAccountId",
+				Of: func(cr *v1alpha1.ServiceAccountToken) **string { return &cr.Spec.ForProvider.ServiceAccountID }},
 			External: func(c *cloudipam.Client) managed.TypedExternalClient[*v1alpha1.ServiceAccountToken] {
-				return &tokenExternal{c: c}
+				return &tokenExternal{c: c, secrets: secrets}
 			},
 		}),
 		mr.SetupGated(mgr, o, mr.Kind[*v1alpha1.IdentityProvider]{
@@ -70,6 +72,18 @@ func Setup(mgr ctrl.Manager, o mr.Options) error {
 			Object: &v1alpha1.IdentityProvider{}, List: &v1alpha1.IdentityProviderList{}, ExternalNameIsName: true, Deterministic: true,
 			External: func(c *cloudipam.Client) managed.TypedExternalClient[*v1alpha1.IdentityProvider] {
 				return &idpExternal{c: c}
+			},
+		}),
+		mr.SetupGated(mgr, o, mr.Kind[*v1alpha1.User]{
+			GVK: v1alpha1.UserGroupVersionKind, GroupKind: v1alpha1.UserGroupKind,
+			Object: &v1alpha1.User{}, List: &v1alpha1.UserList{}, Deterministic: true,
+			External: func(c *cloudipam.Client) managed.TypedExternalClient[*v1alpha1.User] { return &userExternal{c: c} },
+		}),
+		mr.SetupGated(mgr, o, mr.Kind[*v1alpha1.IAMMember]{
+			GVK: v1alpha1.IAMMemberGroupVersionKind, GroupKind: v1alpha1.IAMMemberGroupKind,
+			Object: &v1alpha1.IAMMember{}, List: &v1alpha1.IAMMemberList{}, ExternalNameIsName: true, Deterministic: true,
+			External: func(c *cloudipam.Client) managed.TypedExternalClient[*v1alpha1.IAMMember] {
+				return &memberExternal{c: c}
 			},
 		}),
 	} {
@@ -182,7 +196,7 @@ func (e *groupExternal) Observe(ctx context.Context, cr *v1alpha1.Group) (manage
 		meta.SetExternalName(cr, o.ID)
 	}
 	cr.Status.AtProvider = v1alpha1.GroupObservation{ID: o.ID, Name: o.Name, DisplayName: o.DisplayName, Description: o.Description,
-		Members: mr.SortedSet(o.ManualMembers())}
+		Members: mr.SortedSet(o.ManualMembers()), Mappings: mappingTexts(o.Mappings)}
 	li := mr.Any(mr.LateInitStr(&p.Name, o.Name), mr.LateInitStr(&p.DisplayName, o.DisplayName), mr.LateInitStr(&p.Description, o.Description))
 	cr.SetConditions(xpv2.Available())
 	d := groupDiff(cr)
@@ -196,7 +210,26 @@ func groupDiff(cr *v1alpha1.Group) *mr.Diff {
 	d.Str("displayName", "display_name", p.DisplayName, a.DisplayName)
 	d.Str("description", "description", p.Description, a.Description)
 	d.Set("members", "members", p.Members, a.Members)
+	if want := mappings(p.Mappings); p.Mappings != nil && !mr.SameSet(mappingTexts(want), a.Mappings) {
+		d.List("mappings", "mappings", want)
+	}
 	return d
+}
+
+func mappings(l []v1alpha1.GroupMapping) []cloudipam.GroupMapping {
+	out := make([]cloudipam.GroupMapping, 0, len(l))
+	for _, m := range l {
+		out = append(out, cloudipam.GroupMapping{Provider: mr.Deref(m.Provider), ExternalGroup: m.ExternalGroup})
+	}
+	return out
+}
+
+func mappingTexts(l []cloudipam.GroupMapping) []string {
+	out := make([]string, 0, len(l))
+	for _, m := range l {
+		out = append(out, m.Provider+"/"+m.ExternalGroup)
+	}
+	return mr.SortedSet(out)
 }
 
 func (e *groupExternal) Create(ctx context.Context, cr *v1alpha1.Group) (managed.ExternalCreation, error) {
@@ -206,6 +239,9 @@ func (e *groupExternal) Create(ctx context.Context, cr *v1alpha1.Group) (managed
 	mr.Put(body, "description", p.Description)
 	if p.Members != nil {
 		body["members"] = mr.SortedSet(p.Members)
+	}
+	if p.Mappings != nil {
+		body["mappings"] = mappings(p.Mappings)
 	}
 	o, err := cloudipam.Send[cloudipam.Group](ctx, e.c, http.MethodPost, "/v1/iam/groups", body, 0)
 	if err != nil {
@@ -277,80 +313,6 @@ func (e *saExternal) Delete(ctx context.Context, cr *v1alpha1.ServiceAccount) (m
 	return managed.ExternalDelete{}, errors.Wrap(mr.Delete(ctx, e.c, cr, saPath, 0, false), "cannot delete service account")
 }
 
-// ── ServiceAccountToken ────────────────────────────────────────────────────
-
-// Connection detail keys of a ServiceAccountToken.
-const (
-	ConnTokenKey = "token"
-	ConnURLKey   = "url"
-)
-
-type tokenExternal struct {
-	mr.NopDisconnect
-	c *cloudipam.Client
-}
-
-func tokensPath(sa string) string { return cloudipam.Path("/v1/iam/service-accounts/%s/tokens", sa) }
-
-func (e *tokenExternal) Observe(ctx context.Context, cr *v1alpha1.ServiceAccountToken) (managed.ExternalObservation, error) {
-	id, sa := meta.GetExternalName(cr), mr.Deref(cr.Spec.ForProvider.ServiceAccountID)
-	if id == "" || sa == "" {
-		return managed.ExternalObservation{}, nil
-	}
-	var found *cloudipam.Token
-	err := cloudipam.Each(ctx, e.c, tokensPath(sa), nil, func(t *cloudipam.Token) error {
-		if t.ID == id {
-			found = t
-		}
-		return nil
-	})
-	if cloudipam.IsNotFound(err) { // the service account is gone
-		return managed.ExternalObservation{}, nil
-	}
-	if err != nil {
-		return managed.ExternalObservation{}, errors.Wrap(err, "cannot observe service account token")
-	}
-	if found == nil { // expired or revoked: create a new one
-		return managed.ExternalObservation{}, nil
-	}
-	cr.Status.AtProvider = v1alpha1.ServiceAccountTokenObservation{ID: found.ID, ServiceAccountID: sa, Name: found.Name, ExpiresAt: found.ExpiresAt}
-	cr.SetConditions(xpv2.Available())
-	return managed.ExternalObservation{ResourceExists: true, ResourceUpToDate: true}, nil
-}
-
-func (e *tokenExternal) Create(ctx context.Context, cr *v1alpha1.ServiceAccountToken) (managed.ExternalCreation, error) {
-	p := cr.Spec.ForProvider
-	if p.ServiceAccountID == nil {
-		return managed.ExternalCreation{}, errors.New("spec.forProvider.serviceAccountId is not resolved yet")
-	}
-	body := map[string]any{"name": mr.Deref(p.Name)}
-	mr.Put(body, "expires_in_days", p.ExpiresInDays)
-	t, err := cloudipam.Send[cloudipam.Token](ctx, e.c, http.MethodPost, tokensPath(*p.ServiceAccountID), body, 0)
-	if err != nil {
-		return managed.ExternalCreation{}, errors.Wrap(err, "cannot create service account token")
-	}
-	meta.SetExternalName(cr, t.ID)
-	return managed.ExternalCreation{ConnectionDetails: managed.ConnectionDetails{
-		ConnTokenKey: []byte(t.Secret),
-		ConnURLKey:   []byte(e.c.URL()),
-	}}, nil
-}
-
-// Update is never needed: every parameter is immutable.
-func (e *tokenExternal) Update(context.Context, *v1alpha1.ServiceAccountToken) (managed.ExternalUpdate, error) {
-	return managed.ExternalUpdate{}, nil
-}
-
-func (e *tokenExternal) Delete(ctx context.Context, cr *v1alpha1.ServiceAccountToken) (managed.ExternalDelete, error) {
-	cr.SetConditions(xpv2.Deleting())
-	p := cloudipam.Path("/v1/iam/service-accounts/%s/tokens/%s", mr.Deref(cr.Spec.ForProvider.ServiceAccountID), meta.GetExternalName(cr))
-	err := e.c.Do(ctx, http.MethodDelete, p, nil, 0, nil)
-	if cloudipam.IsNotFound(err) {
-		err = nil
-	}
-	return managed.ExternalDelete{}, errors.Wrap(err, "cannot revoke service account token")
-}
-
 // ── IdentityProvider ───────────────────────────────────────────────────────
 
 const idpPath = "/v1/iam/identity-providers/%s"
@@ -390,11 +352,23 @@ func idpDiff(cr *v1alpha1.IdentityProvider) *mr.Diff {
 	d.Str("clientId", "client_id", p.ClientID, a.ClientID)
 	d.Str("clientSecretEnv", "client_secret_env", p.ClientSecretEnv, a.ClientSecretEnv)
 	d.Str("tenantId", "tenant_id", p.TenantID, a.TenantID)
-	d.Set("allowedDomains", "allowed_domains", p.AllowedDomains, a.AllowedDomains)
+	d.Set("allowedDomains", "allowed_domains", domains(p.AllowedDomains), a.AllowedDomains)
 	d.Str("groupsClaim", "groups_claim", p.GroupsClaim, a.GroupsClaim)
 	d.Bool("autoProvision", "auto_provision", p.AutoProvision, a.AutoProvision)
 	d.Bool("enabled", "enabled", p.Enabled, a.Enabled)
 	return d
+}
+
+// domains writes domains the way the server stores them.
+func domains(l []string) []string {
+	if l == nil {
+		return nil
+	}
+	out := []string{}
+	for _, d := range l {
+		out = append(out, strings.ToLower(strings.TrimSpace(d)))
+	}
+	return out
 }
 
 func (e *idpExternal) Create(ctx context.Context, cr *v1alpha1.IdentityProvider) (managed.ExternalCreation, error) {
@@ -405,7 +379,7 @@ func (e *idpExternal) Create(ctx context.Context, cr *v1alpha1.IdentityProvider)
 		mr.Put(body, k, v)
 	}
 	if p.AllowedDomains != nil {
-		body["allowed_domains"] = mr.SortedSet(p.AllowedDomains)
+		body["allowed_domains"] = mr.SortedSet(domains(p.AllowedDomains))
 	}
 	mr.Put(body, "auto_provision", p.AutoProvision)
 	mr.Put(body, "enabled", p.Enabled)

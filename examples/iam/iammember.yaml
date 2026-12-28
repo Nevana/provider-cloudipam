@@ -1,0 +1,14 @@
+# Lets the service account of serviceaccount.yaml allocate subnetworks in one stage.
+# Other grants on the stage stay as they are.
+apiVersion: iam.cloudipam.dev/v1alpha1
+kind: IAMMember
+metadata:
+  name: ci-allocates-in-prod
+  namespace: platform
+spec:
+  forProvider:
+    stageIdRef:            # or orgIdRef, blockIdRef, subnetworkIdRef, or root: true
+      name: acme-prod
+    role: roles/ipam.allocator   # or roleRef for a Role
+    serviceAccountIdRef:   # or groupIdRef, userIdRef
+      name: ci

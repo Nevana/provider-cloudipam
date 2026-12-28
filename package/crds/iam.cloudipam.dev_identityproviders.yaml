@@ -34,8 +34,8 @@ spec:
     name: v1alpha1
     schema:
       openAPIV3Schema:
-        description: A IdentityProvider is a sign-in provider (Google, Entra ID or
-          generic OIDC). Its external name is the provider id and defaults to metadata.name.
+        description: A IdentityProvider is a sign-in provider, for example Google,
+          Entra ID or Okta. Its external name is the provider id and defaults to metadata.name.
         properties:
           apiVersion:
             description: |-
@@ -97,14 +97,20 @@ spec:
                       defaults to groups.
                     type: string
                   issuer:
-                    description: Issuer URL; required for oidc (https), fixed for
-                      the other kinds.
+                    description: |-
+                      Issuer URL (https); required for okta, auth0, keycloak and oidc. gitlab
+                      defaults to https://gitlab.com.
                     type: string
                   kind:
-                    description: Kind of provider.
+                    description: Kind of provider. The server allows one provider
+                      of each kind.
                     enum:
                     - google
                     - entra
+                    - okta
+                    - auth0
+                    - keycloak
+                    - gitlab
                     - oidc
                     type: string
                     x-kubernetes-validations:
@@ -185,6 +191,16 @@ spec:
             - message: spec.forProvider.clientSecretEnv is a required parameter
               rule: '!(''*'' in self.managementPolicies || ''Create'' in self.managementPolicies
                 || ''Update'' in self.managementPolicies) || has(self.forProvider.clientSecretEnv)'
+            - message: spec.forProvider.issuer is required for okta, auth0, keycloak
+                and oidc
+              rule: '!(''*'' in self.managementPolicies || ''Create'' in self.managementPolicies
+                || ''Update'' in self.managementPolicies) || !(has(self.forProvider.kind)
+                && self.forProvider.kind in [''okta'', ''auth0'', ''keycloak'', ''oidc''])
+                || has(self.forProvider.issuer)'
+            - message: spec.forProvider.tenantId is required for entra
+              rule: '!(''*'' in self.managementPolicies || ''Create'' in self.managementPolicies
+                || ''Update'' in self.managementPolicies) || !(has(self.forProvider.kind)
+                && self.forProvider.kind == ''entra'') || has(self.forProvider.tenantId)'
           status:
             description: A IdentityProviderStatus represents the observed state of
               a IdentityProvider.
