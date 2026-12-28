@@ -85,7 +85,7 @@ type OrgParameters struct {
 	// Labels are free-form key-value pairs.
 	// +kubebuilder:validation:MaxProperties=64
 	// +optional
-	Labels map[string]string `json:"labels,omitempty"`
+	Labels map[string]string `json:"labels,omitzero"`
 
 	// DeletionProtection makes the server refuse to delete the org, also when
 	// a delete cascades to it.
@@ -149,7 +149,7 @@ type BlockParameters struct {
 	// Labels are free-form key-value pairs.
 	// +kubebuilder:validation:MaxProperties=64
 	// +optional
-	Labels map[string]string `json:"labels,omitempty"`
+	Labels map[string]string `json:"labels,omitzero"`
 
 	// DeletionProtection makes the server refuse to delete the block. When
 	// unset, the server's protect_new_blocks setting decides.
@@ -236,7 +236,7 @@ type StageParameters struct {
 	// Labels are free-form key-value pairs.
 	// +kubebuilder:validation:MaxProperties=64
 	// +optional
-	Labels map[string]string `json:"labels,omitempty"`
+	Labels map[string]string `json:"labels,omitzero"`
 
 	// DeletionProtection makes the server refuse to delete the stage.
 	// +optional
@@ -333,7 +333,7 @@ type SubnetworkParameters struct {
 	// Labels are free-form key-value pairs.
 	// +kubebuilder:validation:MaxProperties=64
 	// +optional
-	Labels map[string]string `json:"labels,omitempty"`
+	Labels map[string]string `json:"labels,omitzero"`
 }
 
 // SubnetworkObservation are the observable fields of a Subnetwork.
@@ -397,7 +397,7 @@ type SecondaryRangeParameters struct {
 	// Labels are free-form key-value pairs.
 	// +kubebuilder:validation:MaxProperties=64
 	// +optional
-	Labels map[string]string `json:"labels,omitempty"`
+	Labels map[string]string `json:"labels,omitzero"`
 }
 
 // SecondaryRangeObservation are the observable fields of a SecondaryRange.
