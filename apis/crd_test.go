@@ -33,6 +33,7 @@ import (
 	"sigs.k8s.io/yaml"
 
 	iamv1alpha1 "github.com/Nevana/provider-cloudipam/apis/iam/v1alpha1"
+	ipamv1alpha1 "github.com/Nevana/provider-cloudipam/apis/ipam/v1alpha1"
 )
 
 // TestCRDValidation installs the CRDs into a real API server and checks the
@@ -49,6 +50,9 @@ func TestCRDValidation(t *testing.T) {
 	}
 	defer func() { _ = env.Stop() }()
 	if err := iamv1alpha1.SchemeBuilder.AddToScheme(scheme.Scheme); err != nil {
+		t.Fatal(err)
+	}
+	if err := ipamv1alpha1.SchemeBuilder.AddToScheme(scheme.Scheme); err != nil {
 		t.Fatal(err)
 	}
 	kube, err := client.New(cfg, client.Options{Scheme: scheme.Scheme})
@@ -205,6 +209,14 @@ func TestCRDValidation(t *testing.T) {
 		}
 		if g.Spec.ForProvider.Members == nil || g.Spec.ForProvider.Mappings != nil {
 			t.Errorf("spec = %+v", g.Spec.ForProvider)
+		}
+		o := &ipamv1alpha1.Org{ObjectMeta: metav1.ObjectMeta{Namespace: "team-a", Name: "empty"}}
+		o.Spec.ForProvider = ipamv1alpha1.OrgParameters{Name: &n, Hyperscaler: &n, Labels: map[string]string{}}
+		if err := kube.Create(ctx, o); err != nil {
+			t.Fatal(err)
+		}
+		if o.Spec.ForProvider.Labels == nil {
+			t.Error("empty labels got lost")
 		}
 	})
 
