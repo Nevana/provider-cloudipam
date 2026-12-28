@@ -4,8 +4,9 @@ This page explains how the provider allocates ranges, detects drift, and imports
 
 ## References
 
-`…Ref` fields name an object in the same namespace (or `…Selector` picks one by labels); the provider copies its
-external name into the field, for example the org's UUID into `orgId`. The child waits until the parent is ready.
+`…Ref` fields name an object (or `…Selector` picks one by labels); the provider copies its external name into the field,
+for example the org's UUID into `orgId`. The child waits until the parent is ready. Without `namespace` the object is in
+the same namespace; with it, [in another one](configuration.md#separate-teams).
 
 ## Allocation
 

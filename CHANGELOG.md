@@ -3,6 +3,47 @@
 Notable changes per release. The project follows [Semantic Versioning](https://semver.org/); while the APIs are
 `v1alpha1` a minor release may contain breaking changes, which are listed under **BREAKING CHANGES**.
 
+## Unreleased
+
+BREAKING CHANGES:
+
+* A new `Stage` without `name` is called like `metadata.name`, not like its stage type. Existing stages keep their name.
+* An object that has the name you ask for is no longer taken over. The managed resource shows `Synced=False` with its
+  id; set `crossplane.io/external-name` to that id to manage it.
+* `ServiceAccountToken` needs `writeConnectionSecretToRef`, unless it is only observed.
+* A redirect from the server is an error. Before, a create, change or delete could get lost and still look successful.
+  Set `url` to the address of cloudipam itself.
+
+FEATURES:
+
+* `IAMMember` grants one role to one service account, group or user on one node.
+* `User` creates or finds a user; `Group` can name users in `memberRefs`. Creating a local user needs the cloudipam
+  release after 0.1.0-alpha.5.
+* `Group` has `mappings` from groups of an identity provider.
+* `IdentityProvider` supports all kinds of the server: `okta`, `auth0`, `keycloak`, `oidc` and `gitlab` are new.
+* `ServiceAccountToken` has `renewBeforeDays`, which replaces a token before it expires.
+* Blocks and stages show how full they are in `status.atProvider.capacity` and in the column `USED`.
+* `Settings` has `inviteValidHours` (needs the cloudipam release after 0.1.0-alpha.5) and `dashboardDefaultLayout`.
+
+ENHANCEMENTS:
+
+* An error lists every field the server refused, the objects a range is in conflict with and what was not found.
+* An empty text in `Settings` clears the setting.
+* Releases carry a build provenance and an SBOM, and are built with pinned tools.
+* The docs explain how to [separate teams](docs/configuration.md#separate-teams) and how to run
+  [many resources](docs/configuration.md#many-resources).
+
+BUG FIXES:
+
+* An object deleted on the server is created again when the token is not a super admin, and its managed resource can be
+  deleted.
+* An interrupted create of a stage recovers by itself.
+* A new parent or `prefixLength`, which the server cannot apply, gives `Synced=False` instead of no reaction.
+* Another spelling of a `cidr` or a domain no longer causes an update at every check.
+* A token whose connection Secret is lost is revoked and replaced.
+* Empty `members`, `allowedDomains` and `labels` are kept, so they clear the value on the server.
+* A setting that the server does not return is an error instead of looking up to date.
+
 ## 0.1.0-alpha.2 (2026-12-27)
 
 SECURITY:

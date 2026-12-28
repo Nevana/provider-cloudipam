@@ -1,0 +1,31 @@
+# The provider reaches only DNS, the Kubernetes API server and cloudipam. Replace the addresses with yours;
+# `kubectl get endpointslices -n default` shows those of the API server.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: provider-cloudipam
+  namespace: crossplane-system
+spec:
+  podSelector:
+    matchLabels:
+      pkg.crossplane.io/provider: provider-cloudipam
+  policyTypes: [Egress]
+  egress:
+    - to: # DNS
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+    - to: # Kubernetes API server
+        - ipBlock: {cidr: 192.0.2.10/32}
+      ports:
+        - {protocol: TCP, port: 6443}
+    - to: # cloudipam
+        - ipBlock: {cidr: 192.0.2.20/32}
+      ports:
+        - {protocol: TCP, port: 443}

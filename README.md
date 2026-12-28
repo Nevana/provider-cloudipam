@@ -33,7 +33,7 @@
 
 - **Address hierarchy:** `Org`, `Block`, `Stage`, `Subnetwork`, `SecondaryRange`
 - **Catalogs:** `Hyperscaler`, `StageType`, `SubnetType`
-- **Access:** `Role`, `Group`, `ServiceAccount`, `ServiceAccountToken`, `IdentityProvider`
+- **Access:** `Role`, `IAMMember`, `User`, `Group`, `ServiceAccount`, `ServiceAccountToken`, `IdentityProvider`
 - **Server:** `Settings`
 
 Give a `Subnetwork` a prefix length and the server picks a free range:
@@ -47,7 +47,7 @@ metadata:
 spec:
   forProvider:
     stageIdRef:
-      name: prod          # a Stage in the same namespace
+      name: prod          # a Stage, here in the same namespace
     name: checkout
     subnetType: internal
     prefixLength: 24      # the range shows in status.atProvider.cidr
