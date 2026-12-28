@@ -82,6 +82,9 @@ func TestCRDValidation(t *testing.T) {
 		maps.Copy(p, more)
 		return map[string]any{"forProvider": p}
 	}
+	hook := func(name string, p map[string]any) *unstructured.Unstructured {
+		return obj("admin.cloudipam.dev/v1alpha1", "Webhook", name, map[string]any{"forProvider": p})
+	}
 	grant := func(p map[string]any) map[string]any {
 		p["role"] = "roles/ipam.viewer"
 		return map[string]any{"forProvider": p}
@@ -141,6 +144,16 @@ func TestCRDValidation(t *testing.T) {
 			"elasticIndex": ""}}), "elasticIndex"},
 		{"cleared settings", obj("admin.cloudipam.dev/v1alpha1", "Settings", "cleared", map[string]any{"forProvider": map[string]any{
 			"alertmanagerUrl": "", "dashboardDefaultLayout": []any{}}}), ""},
+		{"webhook without url", hook("w1", map[string]any{"kind": "slack"}), "urlEnv is required"},
+		{"unsigned webhook", hook("w2", map[string]any{"kind": "json", "urlEnv": "IPAM_WEBHOOK_A"}), "secretEnv is required"},
+		{"webhook with the url itself", hook("w3", map[string]any{"kind": "slack", "urlEnv": "https://hooks.example.com"}), "urlEnv"},
+		{"webhook with an unknown event", hook("w4", map[string]any{"kind": "slack", "urlEnv": "IPAM_WEBHOOK_A", "events": []any{"x"}}), "Unsupported value"},
+		{"webhook with recipients", hook("w5", map[string]any{"kind": "teams", "urlEnv": "IPAM_WEBHOOK_A", "recipients": []any{"a@example.com"}}),
+			"only the kind email"},
+		{"email without recipients", hook("w6", map[string]any{"kind": "email"}), "recipients is required"},
+		{"email with url", hook("w7", map[string]any{"kind": "email", "recipients": []any{"a@example.com"}, "urlEnv": "IPAM_WEBHOOK_A"}),
+			"recipients instead of urlEnv"},
+		{"slack without secret", hook("w8", map[string]any{"kind": "slack", "urlEnv": "IPAM_WEBHOOK_A", "secretEnv": ""}), ""},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

@@ -32,3 +32,7 @@ $gen $d IAMMember "one role granted to one member on one node of the hierarchy. 
   '// +kubebuilder:printcolumn:name="ROLE",type="string",JSONPath=".status.atProvider.role"'
 
 $gen apis/admin/v1alpha1 Settings "the global settings of cloudipam, a single object per server. Deleting it leaves the server values as they are."
+RULES="!(has(self.forProvider.kind) && self.forProvider.kind != 'email') || has(self.forProvider.urlEnv) => spec.forProvider.urlEnv is required for slack, teams and json
+!(has(self.forProvider.kind) && self.forProvider.kind == 'json') || (has(self.forProvider.secretEnv) && self.forProvider.secretEnv != '') => spec.forProvider.secretEnv is required for json
+!(has(self.forProvider.kind) && self.forProvider.kind == 'email') || has(self.forProvider.recipients) => spec.forProvider.recipients is required for email" \
+  REQ="kind" $gen apis/admin/v1alpha1 Webhook "a target for alerts and changes: Slack, Teams, a signed JSON webhook or email. Its external name is the name of the target and defaults to metadata.name."

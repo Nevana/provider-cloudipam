@@ -63,7 +63,7 @@ spec:
                   is not managed: it keeps the server's value and is copied into the spec
                   (late initialization). An empty text clears alertmanagerUrl, elasticUrl,
                   elasticApiKeyEnv, splunkHecUrl, splunkTokenEnv and splunkIndex. Settings fixed by the deployment
-                  (IPAM_MANAGED_SETTINGS) cannot be changed. Webhooks are not managed here.
+                  (IPAM_MANAGED_SETTINGS) cannot be changed. Webhooks have a kind of their own.
                   Create at most one Settings object per server; it needs an admin token.
                 properties:
                   alertEvalIntervalSeconds:

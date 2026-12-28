@@ -149,8 +149,8 @@ func TestIAMMember(t *testing.T) {
 	if s.bad != "" {
 		t.Errorf("wrong request: %s", s.bad)
 	}
-	if len(policyLocks.held) != 0 {
-		t.Errorf("locks left: %v", policyLocks.held)
+	if n := policyLocks.Len(); n != 0 {
+		t.Errorf("%d locks left", n)
 	}
 }
 

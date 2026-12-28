@@ -23,7 +23,6 @@ import (
 	"net/url"
 	"slices"
 	"strings"
-	"sync"
 
 	"github.com/crossplane/crossplane-runtime/v2/pkg/errors"
 	"github.com/crossplane/crossplane-runtime/v2/pkg/meta"
@@ -44,43 +43,7 @@ const (
 
 // policyLocks make changes to one node take turns: the server replaces the
 // whole policy of a node and refuses a change based on an old one.
-var policyLocks = keyedLocks{held: map[string]*keyedLock{}}
-
-type keyedLocks struct {
-	mu   sync.Mutex
-	held map[string]*keyedLock
-}
-
-type keyedLock struct {
-	ch    chan struct{}
-	users int
-}
-
-// lock waits for the lock of key and returns the function that releases it.
-func (l *keyedLocks) lock(ctx context.Context, key string) (func(), error) {
-	l.mu.Lock()
-	k := l.held[key]
-	if k == nil {
-		k = &keyedLock{ch: make(chan struct{}, 1)}
-		l.held[key] = k
-	}
-	k.users++
-	l.mu.Unlock()
-	leave := func() {
-		l.mu.Lock()
-		defer l.mu.Unlock()
-		if k.users--; k.users == 0 {
-			delete(l.held, key)
-		}
-	}
-	select {
-	case k.ch <- struct{}{}:
-		return func() { <-k.ch; leave() }, nil
-	case <-ctx.Done():
-		leave()
-		return nil, ctx.Err()
-	}
-}
+var policyLocks mr.Locks
 
 // node is a level of the hierarchy, or the root without an id.
 type node struct{ kind, id string }
@@ -223,7 +186,7 @@ func (e *memberExternal) set(ctx context.Context, cr *v1alpha1.IAMMember, add bo
 	if err != nil {
 		return err
 	}
-	unlock, err := policyLocks.lock(ctx, e.c.URL()+" "+g.on.String())
+	unlock, err := policyLocks.Lock(ctx, e.c.URL()+" "+g.on.String())
 	if err != nil {
 		return err
 	}

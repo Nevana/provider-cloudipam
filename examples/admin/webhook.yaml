@@ -1,0 +1,24 @@
+# Alerts to a Slack channel. The URL is a secret and stays on the server: urlEnv names the variable of the
+# cloudipam server that holds it. Other targets stay as they are.
+apiVersion: admin.cloudipam.dev/v1alpha1
+kind: Webhook
+metadata:
+  name: ops
+  namespace: platform
+spec:
+  forProvider:
+    kind: slack            # or teams, json (needs secretEnv)
+    urlEnv: IPAM_WEBHOOK_OPS_URL
+    events: [alert.firing, alert.resolved]   # an empty list sends all
+---
+# One mail for all events since the last one. Needs a mail server in cloudipam.
+apiVersion: admin.cloudipam.dev/v1alpha1
+kind: Webhook
+metadata:
+  name: netops-mail
+  namespace: platform
+spec:
+  forProvider:
+    kind: email
+    recipients: [netops@example.com]
+    digest: true

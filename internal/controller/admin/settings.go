@@ -36,12 +36,21 @@ import (
 	"github.com/Nevana/provider-cloudipam/internal/controller/mr"
 )
 
-// Setup adds the Settings controller.
+// Setup adds the controllers of Settings and Webhook.
 func Setup(mgr ctrl.Manager, o mr.Options) error {
-	return mr.SetupGated(mgr, o, mr.Kind[*v1alpha1.Settings]{
+	if err := mr.SetupGated(mgr, o, mr.Kind[*v1alpha1.Settings]{
 		GVK: v1alpha1.SettingsGroupVersionKind, GroupKind: v1alpha1.SettingsGroupKind,
 		Object: &v1alpha1.Settings{}, List: &v1alpha1.SettingsList{}, ExternalNameIsName: true, Deterministic: true,
 		External: func(c *cloudipam.Client) managed.TypedExternalClient[*v1alpha1.Settings] { return &external{c: c} },
+	}); err != nil {
+		return err
+	}
+	return mr.SetupGated(mgr, o, mr.Kind[*v1alpha1.Webhook]{
+		GVK: v1alpha1.WebhookGroupVersionKind, GroupKind: v1alpha1.WebhookGroupKind,
+		Object: &v1alpha1.Webhook{}, List: &v1alpha1.WebhookList{}, ExternalNameIsName: true, Deterministic: true,
+		External: func(c *cloudipam.Client) managed.TypedExternalClient[*v1alpha1.Webhook] {
+			return &webhookExternal{c: c}
+		},
 	})
 }
 
@@ -261,6 +270,11 @@ func (e *external) Create(ctx context.Context, cr *v1alpha1.Settings) (managed.E
 }
 
 func (e *external) Update(ctx context.Context, cr *v1alpha1.Settings) (managed.ExternalUpdate, error) {
+	unlock, err := settingsLocks.Lock(ctx, e.c.URL())
+	if err != nil {
+		return managed.ExternalUpdate{}, err
+	}
+	defer unlock()
 	obj, err := cloudipam.Get[map[string]any](ctx, e.c, "/v1/settings")
 	if err != nil {
 		return managed.ExternalUpdate{}, errors.Wrap(err, "cannot read settings")

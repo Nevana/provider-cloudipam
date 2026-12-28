@@ -34,7 +34,7 @@
 - **Address hierarchy:** `Org`, `Block`, `Stage`, `Subnetwork`, `SecondaryRange`
 - **Catalogs:** `Hyperscaler`, `StageType`, `SubnetType`
 - **Access:** `Role`, `IAMMember`, `User`, `Group`, `ServiceAccount`, `ServiceAccountToken`, `IdentityProvider`
-- **Server:** `Settings`
+- **Server:** `Settings`, `Webhook`
 
 Give a `Subnetwork` a prefix length and the server picks a free range:
 

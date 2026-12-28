@@ -20,7 +20,7 @@ package v1alpha1
 // is not managed: it keeps the server's value and is copied into the spec
 // (late initialization). An empty text clears alertmanagerUrl, elasticUrl,
 // elasticApiKeyEnv, splunkHecUrl, splunkTokenEnv and splunkIndex. Settings fixed by the deployment
-// (IPAM_MANAGED_SETTINGS) cannot be changed. Webhooks are not managed here.
+// (IPAM_MANAGED_SETTINGS) cannot be changed. Webhooks have a kind of their own.
 // Create at most one Settings object per server; it needs an admin token.
 type SettingsParameters struct {
 	// UtilizationWarningThreshold is the share of used addresses that raises
@@ -166,4 +166,70 @@ type DashboardPanel struct {
 	// +kubebuilder:validation:Minimum=1
 	// +kubebuilder:validation:Maximum=100
 	H int64 `json:"h"`
+}
+
+// WebhookParameters are the configurable fields of a Webhook. The URL and the
+// signing secret stay on the server; the fields name the variables that hold
+// them. The external name is the name of the target.
+// +kubebuilder:validation:XValidation:rule="!has(self.kind) || self.kind != 'email' || (!has(self.urlEnv) && !has(self.secretEnv))",message="the kind email has recipients instead of urlEnv and secretEnv"
+// +kubebuilder:validation:XValidation:rule="!has(self.kind) || self.kind == 'email' || (!has(self.recipients) && !has(self.digest))",message="only the kind email has recipients and digest"
+type WebhookParameters struct {
+	// Kind of the target: slack, teams (a Workflows webhook), json (a signed
+	// request) or email. The kind email needs cloudipam 0.1.0-alpha.5 or newer
+	// with a mail server.
+	// +kubebuilder:validation:Enum=slack;teams;json;email
+	// +optional
+	Kind *string `json:"kind,omitempty"`
+
+	// URLEnv names the server variable that holds the URL (IPAM_WEBHOOK_...).
+	// Every kind but email needs it.
+	// +kubebuilder:validation:Pattern=`^IPAM_WEBHOOK_[A-Z0-9_]{1,115}$`
+	// +optional
+	URLEnv *string `json:"urlEnv,omitempty"`
+
+	// SecretEnv names the server variable that holds the signing secret
+	// (IPAM_WEBHOOK_...). The kind json needs it. An empty text removes it.
+	// +kubebuilder:validation:Pattern=`^(IPAM_WEBHOOK_[A-Z0-9_]{1,115})?$`
+	// +optional
+	SecretEnv *string `json:"secretEnv,omitempty"`
+
+	// Recipients are the e-mail addresses that the kind email sends to.
+	// +kubebuilder:validation:MinItems=1
+	// +kubebuilder:validation:MaxItems=50
+	// +optional
+	Recipients []string `json:"recipients,omitempty"`
+
+	// Digest sends one mail for all events since the last one, instead of one
+	// per event. Only for the kind email. It needs cloudipam 0.1.0-alpha.6 or
+	// newer.
+	// +optional
+	Digest *bool `json:"digest,omitempty"`
+
+	// Events to send; an empty list sends all.
+	// +kubebuilder:validation:MaxItems=50
+	// +kubebuilder:validation:items:Enum=alert.firing;alert.resolved;alert.silenced;alert.unsilenced;overlap.detected;node.created;node.deleted
+	// +optional
+	Events []string `json:"events,omitzero"`
+
+	// Enabled is false to pause the target. New targets are enabled.
+	// +optional
+	Enabled *bool `json:"enabled,omitempty"`
+}
+
+// WebhookObservation are the observable fields of a Webhook.
+type WebhookObservation struct {
+	// Name of the target on the server.
+	Name string `json:"name,omitempty"`
+	// Kind of the target.
+	Kind string `json:"kind,omitempty"`
+	// Enabled is false while the target is paused.
+	Enabled bool `json:"enabled,omitempty"`
+	// URLConfigured is true when the server has the variable with the URL, or
+	// a mail server for the kind email.
+	URLConfigured bool `json:"urlConfigured,omitempty"`
+	// SecretConfigured is true when the server has the variable with the
+	// signing secret.
+	SecretConfigured bool `json:"secretConfigured,omitempty"`
+	// LastError is the last delivery error.
+	LastError string `json:"lastError,omitempty"`
 }
