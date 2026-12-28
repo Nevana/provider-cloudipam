@@ -19,7 +19,7 @@ kind: Provider
 metadata:
   name: provider-cloudipam
 spec:
-  package: ghcr.io/nevana/provider-cloudipam:0.1.0-alpha.2
+  package: ghcr.io/nevana/provider-cloudipam:0.1.0-alpha.3
 ```
 
 Wait until it is healthy:
@@ -85,16 +85,16 @@ To clean up, run `kubectl -n team-a delete` on the objects, the subnetwork first
 Release packages are signed with cosign (keyless, GitHub Actions OIDC):
 
 ```sh
-cosign verify ghcr.io/nevana/provider-cloudipam:0.1.0-alpha.2 \
+cosign verify ghcr.io/nevana/provider-cloudipam:0.1.0-alpha.3 \
   --certificate-identity-regexp 'https://github.com/Nevana/provider-cloudipam/.github/workflows/release.yml@.*' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
-Releases after 0.1.0-alpha.2 also carry a build provenance, which names the commit and the workflow run, and an SBOM
-in CycloneDX format. Check them with the [GitHub CLI](https://cli.github.com) and the version you installed:
+Releases from 0.1.0-alpha.3 on also carry a build provenance, which names the commit and the workflow run, and an SBOM
+in CycloneDX format. Check them with the [GitHub CLI](https://cli.github.com):
 
 ```sh
-version=<version>
+version=0.1.0-alpha.3
 gh attestation verify "oci://ghcr.io/nevana/provider-cloudipam:$version" --repo Nevana/provider-cloudipam
 
 # The SBOM: every Go module in the provider
