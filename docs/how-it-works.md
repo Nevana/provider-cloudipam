@@ -36,7 +36,7 @@ The provider does not take over an object that has the name you ask for. The man
 the id of the existing object. Set the annotation `crossplane.io/external-name` to that id to manage it. From then on
 its fields follow the spec, and deleting the managed resource deletes it.
 
-Catalog entries, roles and identity providers are different: their external name is `metadata.name`, so an existing
+Catalog entries, roles, identity providers and webhooks are different: their external name is `metadata.name`, so an existing
 entry with that name is managed right away. Use `managementPolicies: ["Observe"]` to only read it.
 
 When a create was interrupted or its answer got lost, the provider looks the object up by name within its parent and
@@ -70,6 +70,13 @@ it. An empty text clears `alertmanagerUrl`, `elasticUrl`, `elasticApiKeyEnv`, `s
 built-in dashboard. A setting that the server does not return is an error: the token needs super admin rights, or the
 server is too old for it.
 
+## Webhooks
+
+A `Webhook` is one target for alerts and changes: Slack, Teams, a signed JSON webhook or email
+([example](../examples/admin/webhook.yaml)). Targets without a managed resource stay as they are. It needs super admin
+rights. Targets that the deployment of the server sets (`IPAM_MANAGED_SETTINGS`) can only be observed. The status shows in
+`urlConfigured` and `secretConfigured` whether the server has the variables that the spec names.
+
 ## Secrets
 
 A `ServiceAccountToken` writes the token and the server URL to the Secret named in `spec.writeConnectionSecretToRef`
@@ -83,7 +90,7 @@ fresh: let its `credentials.secretRef` name the connection Secret, key `token`. 
 another config, because only super admins can make tokens for service accounts and a service account is never one. The
 token of that config has to be renewed by hand.
 
-Identity provider client secrets and log export keys never pass through Kubernetes: those fields name environment
+Identity provider client secrets, webhook URLs and log export keys never pass through Kubernetes: those fields name environment
 variables on the cloudipam server.
 
 ## Access

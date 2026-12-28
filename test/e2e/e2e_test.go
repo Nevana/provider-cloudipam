@@ -176,7 +176,11 @@ func TestProvider(t *testing.T) {
 	custom := &iamv1alpha1.IAMMember{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: "sa-has-role"}, Spec: iamv1alpha1.IAMMemberSpec{
 		ManagedResourceSpec: mrSpec(), ForProvider: iamv1alpha1.IAMMemberParameters{StageIDRef: ref("stage"), RoleRef: ref(role.Name), ServiceAccountIDRef: ref("sa")}}}
 
-	all := []client.Object{aws, stageType, org, block, stage, subnet, secondary, role, person, okta, group, sa, tokenMR, viewer, custom, settings}
+	hook := &adminv1alpha1.Webhook{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: "e2e-" + suffix}, Spec: adminv1alpha1.WebhookSpec{
+		ManagedResourceSpec: mrSpec(), ForProvider: adminv1alpha1.WebhookParameters{Kind: ptr("json"), URLEnv: ptr("IPAM_WEBHOOK_E2E"),
+			SecretEnv: ptr("IPAM_WEBHOOK_E2E_SECRET"), Events: []string{"node.deleted", "alert.firing"}}}}
+
+	all := []client.Object{aws, stageType, org, block, stage, subnet, secondary, role, person, okta, group, sa, tokenMR, viewer, custom, settings, hook}
 	for _, o := range all {
 		must(o)
 	}
@@ -255,6 +259,32 @@ func TestProvider(t *testing.T) {
 		return err == nil && (*o)["alertmanager_url"] == nil
 	})
 
+	// A target becomes another kind.
+	if err := kube.Get(ctx, client.ObjectKeyFromObject(hook), hook); err != nil {
+		t.Fatal(err)
+	}
+	hook.Spec.ForProvider.Kind, hook.Spec.ForProvider.SecretEnv = ptr("slack"), ptr("")
+	if err := kube.Update(ctx, hook); err != nil {
+		t.Fatal(err)
+	}
+	hookOnServer := func() map[string]any {
+		o, err := cloudipam.Get[map[string]any](ctx, admin, "/v1/settings")
+		if err != nil {
+			t.Fatal(err)
+		}
+		l, _ := (*o)["webhooks"].([]any)
+		for _, h := range l {
+			if h, ok := h.(map[string]any); ok && h["name"] == hook.Name {
+				return h
+			}
+		}
+		return nil
+	}
+	eventually(ctx, t, "the webhook is changed", func() bool {
+		h := hookOnServer()
+		return h["kind"] == "slack" && h["secret_env"] == nil && h["url_env"] == "IPAM_WEBHOOK_E2E"
+	})
+
 	// Everything is deleted on the server, except what was only observed.
 	for i := len(all) - 1; i >= 0; i-- {
 		if err := kube.Delete(ctx, all[i]); err != nil {
@@ -268,6 +298,9 @@ func TestProvider(t *testing.T) {
 	}
 	if _, err := cloudipam.Get[cloudipam.Org](ctx, admin, cloudipam.Path("/v1/orgs/%s", org.Status.AtProvider.ID)); !cloudipam.IsNotFound(err) {
 		t.Errorf("org still on the server: %v", err)
+	}
+	if h := hookOnServer(); h != nil {
+		t.Errorf("webhook still on the server: %v", h)
 	}
 	if _, err := cloudipam.Get[cloudipam.Hyperscaler](ctx, admin, "/v1/hyperscalers/aws"); err != nil {
 		t.Errorf("the observed hyperscaler was deleted: %v", err)

@@ -22,6 +22,7 @@ All resources are `v1alpha1` and namespaced. Every kind has an example in [`exam
 | | `IdentityProvider` | provider id = `metadata.name` | |
 | | `IAMMember` | (none, the spec names the grant) | the node, `roleRef` → Role, `serviceAccountIdRef`, `groupIdRef`, `userIdRef` |
 | `admin.cloudipam.dev` | `Settings` | (single object per server) | |
+| | `Webhook` | name of the target = `metadata.name` | |
 
 `IdentityProvider` supports `google`, `entra` (needs `tenantId`), `okta`, `auth0`, `keycloak`, `oidc` (these need
 `issuer`) and `gitlab` (`issuer` only for your own server). The server allows one of each kind.

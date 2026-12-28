@@ -61,4 +61,6 @@ var (
 	_ resource.ManagedList              = &iamv1alpha1.IdentityProviderList{}
 	_ resource.ModernManaged            = &adminv1alpha1.Settings{}
 	_ resource.ManagedList              = &adminv1alpha1.SettingsList{}
+	_ resource.ModernManaged            = &adminv1alpha1.Webhook{}
+	_ resource.ManagedList              = &adminv1alpha1.WebhookList{}
 )

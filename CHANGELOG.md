@@ -3,6 +3,13 @@
 Notable changes per release. The project follows [Semantic Versioning](https://semver.org/); while the APIs are
 `v1alpha1` a minor release may contain breaking changes, which are listed under **BREAKING CHANGES**.
 
+## Unreleased
+
+FEATURES:
+
+* `Webhook` manages one target for alerts and changes: Slack, Teams, a signed JSON webhook or email. URLs and signing
+  secrets stay on the server.
+
 ## 0.1.0-alpha.3 (2026-12-28)
 
 BREAKING CHANGES:
