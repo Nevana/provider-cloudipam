@@ -16,11 +16,12 @@ ENVTEST_K8S        ?= 1.34.x
 # The version crossplane/provider-template pins; it keeps spec.capabilities when it builds the package.
 CROSSPLANE_VERSION ?= v2.3.4
 GOLANGCI_VERSION   ?= v2.15.0
+CYCLONEDX_VERSION  ?= v1.12.0
 CROSSPLANE         := $(BIN)/crossplane
 ENVTEST_ASSETS      = $(shell go run sigs.k8s.io/controller-runtime/tools/setup-envtest@release-0.23 use $(ENVTEST_K8S) --bin-dir $(BIN)/envtest -p path)
 
 .DEFAULT_GOAL := help
-.PHONY: help generate build test e2e lint vuln check check-diff image xpkg run install-crds clean
+.PHONY: help generate build test e2e lint vuln check check-diff image sbom xpkg run install-crds clean
 
 help: ## Show this list
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "%-12s %s\n", $$1, $$2}'
@@ -54,10 +55,15 @@ check: lint vuln test check-diff ## Everything that needs no cloudipam
 image: ## Build the runtime image for one platform into the local Docker daemon (PLATFORM=linux/amd64)
 	docker buildx build --platform $(or $(PLATFORM),linux/amd64) --build-arg VERSION=$(VERSION) -t $(IMAGE):$(VERSION) --load .
 
+sbom: image ## Write the SBOM (CycloneDX) of the binary in the runtime image into _output/
+	@mkdir -p _output
+	id=$$(docker create $(IMAGE):$(VERSION)) && docker cp $$id:/usr/local/bin/provider _output/provider && docker rm $$id
+	go run github.com/CycloneDX/cyclonedx-gomod/cmd/cyclonedx-gomod@$(CYCLONEDX_VERSION) bin -json -std \
+		-version $(VERSION) -output _output/$(PROJECT)-$(VERSION).cdx.json _output/provider
+
+# Built from source, so Go's checksum database stops the build when the module changed.
 $(CROSSPLANE):
-	@mkdir -p $(BIN)
-	curl -fsSL -o $@ https://releases.crossplane.io/stable/$(CROSSPLANE_VERSION)/bin/$$(go env GOOS)_$$(go env GOARCH)/crank
-	chmod +x $@
+	GOBIN=$(BIN) GOSUMDB=sum.golang.org go install -trimpath github.com/crossplane/cli/v2/cmd/crossplane@$(CROSSPLANE_VERSION)
 
 xpkg: $(CROSSPLANE) image ## Build the Crossplane package with the runtime image embedded into _output/
 	@mkdir -p _output

@@ -90,8 +90,10 @@ jobs:
           tag="$IPAM_PINNED"
           if [ "$GITHUB_EVENT_NAME" = schedule ]; then
             reg=$(curl -fsS -u "$GITHUB_ACTOR:$GH_TOKEN" "https://ghcr.io/token?scope=repository:nevana/cloudipam:pull" | jq -r .token)
+            # "~" sorts before the end of a version, so 0.1.0 is newer than 0.1.0-alpha.5.
             tag=$(curl -fsS -H "Authorization: Bearer $reg" https://ghcr.io/v2/nevana/cloudipam/tags/list \
-              | jq -r '.tags[]' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+' | grep -v dev | sort -V | tail -1)
+              | jq -r '.tags[]' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+' | grep -v dev \
+              | tr - '~' | sort -V | tail -1 | tr '~' -)
           fi
           echo "cloudipam $tag" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
@@ -133,6 +135,7 @@ jobs:
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - run: make xpkg PLATFORM=linux/amd64
       - run: make image PLATFORM=linux/arm64
+      - run: make sbom PLATFORM=linux/amd64
 
   pr-title:
     if: github.event_name == 'pull_request'
