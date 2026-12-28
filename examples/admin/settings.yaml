@@ -11,3 +11,4 @@ spec:
     utilizationCriticalThreshold: "0.95"
     protectNewBlocks: true
     trashRetentionDays: 30
+    alertmanagerUrl: ""   # an empty text clears the setting

@@ -18,7 +18,8 @@ package v1alpha1
 
 // SettingsParameters are the global settings to manage. A setting left unset
 // is not managed: it keeps the server's value and is copied into the spec
-// (late initialization). Settings fixed by the deployment
+// (late initialization). An empty text clears alertmanagerUrl, elasticUrl,
+// elasticApiKeyEnv, splunkHecUrl, splunkTokenEnv and splunkIndex. Settings fixed by the deployment
 // (IPAM_MANAGED_SETTINGS) cannot be changed. Webhooks are not managed here.
 // Create at most one Settings object per server; it needs an admin token.
 type SettingsParameters struct {
@@ -57,6 +58,19 @@ type SettingsParameters struct {
 	// +optional
 	CapacityExhaustionAlertDays *int64 `json:"capacityExhaustionAlertDays,omitempty"`
 
+	// InviteValidHours is how long a mailed invitation is valid. It needs a
+	// cloudipam after 0.1.0-alpha.5.
+	// +kubebuilder:validation:Minimum=1
+	// +kubebuilder:validation:Maximum=720
+	// +optional
+	InviteValidHours *int64 `json:"inviteValidHours,omitempty"`
+
+	// DashboardDefaultLayout is the dashboard of users who have not arranged
+	// their own; an empty list is the built-in one.
+	// +kubebuilder:validation:MaxItems=32
+	// +optional
+	DashboardDefaultLayout *[]DashboardPanel `json:"dashboardDefaultLayout,omitempty"`
+
 	// ProtectNewBlocks gives new blocks deletion protection unless the create
 	// request says otherwise.
 	// +optional
@@ -80,6 +94,7 @@ type SettingsParameters struct {
 	ElasticURL *string `json:"elasticUrl,omitempty"`
 
 	// ElasticIndex is the Elastic index or data stream.
+	// +kubebuilder:validation:MinLength=1
 	// +optional
 	ElasticIndex *string `json:"elasticIndex,omitempty"`
 
@@ -102,6 +117,7 @@ type SettingsParameters struct {
 	SplunkIndex *string `json:"splunkIndex,omitempty"`
 
 	// SplunkSourcetype is the Splunk sourcetype.
+	// +kubebuilder:validation:MinLength=1
 	// +optional
 	SplunkSourcetype *string `json:"splunkSourcetype,omitempty"`
 
@@ -126,4 +142,28 @@ type SettingsObservation struct {
 	UpdatedAt string `json:"updatedAt,omitempty"`
 	// ManagedFields are the settings fixed by the deployment.
 	ManagedFields []string `json:"managedFields,omitempty"`
+}
+
+// DashboardPanel is one panel on the dashboard, a grid of 12 columns.
+type DashboardPanel struct {
+	// Panel is the name of the panel, for example "Total capacity".
+	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=64
+	Panel string `json:"panel"`
+	// X is the column of the left edge.
+	// +kubebuilder:validation:Minimum=0
+	// +kubebuilder:validation:Maximum=11
+	X int64 `json:"x"`
+	// Y is the row of the top edge.
+	// +kubebuilder:validation:Minimum=0
+	// +kubebuilder:validation:Maximum=1000
+	Y int64 `json:"y"`
+	// W is the width in columns.
+	// +kubebuilder:validation:Minimum=1
+	// +kubebuilder:validation:Maximum=12
+	W int64 `json:"w"`
+	// H is the height in rows.
+	// +kubebuilder:validation:Minimum=1
+	// +kubebuilder:validation:Maximum=100
+	H int64 `json:"h"`
 }

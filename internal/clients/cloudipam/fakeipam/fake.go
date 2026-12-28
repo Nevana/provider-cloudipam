@@ -107,6 +107,8 @@ func New() *Server {
 		"revision": 1.0, "updated_at": "2026-01-01T00:00:00Z", "managed_fields": []any{},
 		"utilization_warning_threshold": 0.8, "utilization_critical_threshold": 0.95, "alert_eval_interval_seconds": 60.0,
 		"audit_retention_days": 0.0, "protect_new_blocks": false, "elastic_index": "ipam-audit",
+		"alertmanager_url": nil, "elastic_url": nil, "elastic_api_key_env": nil, "splunk_hec_url": nil, "splunk_token_env": nil,
+		"splunk_index": nil, "invite_valid_hours": 24.0, "dashboard_default_layout": nil,
 	}}
 	for _, k := range kinds {
 		f.Objects[k.name] = map[string]map[string]any{}
